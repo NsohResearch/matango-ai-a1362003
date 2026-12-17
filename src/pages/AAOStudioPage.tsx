@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import DashboardLayout from "@/components/DashboardLayout";
 import WorkflowNav from "@/components/WorkflowNav";
@@ -10,13 +11,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Rocket, Download, Send, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Video, FileText } from "lucide-react";
+import { Rocket, Download, Send, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Video, FileText, Workflow } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import MuseFlowPanel from "@/components/aao/MuseFlowPanel";
 
 export default function AAOStudioPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("deploy");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = ["deploy", "museflow", "history"].includes(requestedTab || "") ? requestedTab! : "deploy";
+  const setActiveTab = (value: string) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value === "deploy") next.delete("tab");
+      else next.set("tab", value);
+      return next;
+    }, { replace: true });
+  };
   const [destination, setDestination] = useState("download_only");
   const [caption, setCaption] = useState("");
 
@@ -47,11 +59,12 @@ export default function AAOStudioPage() {
       <div className="p-8 max-w-5xl">
         <WorkflowNav />
         <h1 className="font-display text-3xl font-bold mb-2">AAO Studio</h1>
-        <p className="text-muted-foreground mb-8">Put your AI-Amplified Operators to work for autonomous distribution.</p>
+        <p className="text-muted-foreground mb-8">Put your AI-Amplified Operators to work for content production and distribution.</p>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="mb-6">
             <TabsTrigger value="deploy"><Rocket className="h-3.5 w-3.5 mr-1" /> Hire</TabsTrigger>
+            <TabsTrigger value="museflow"><Workflow className="h-3.5 w-3.5 mr-1" /> MuseFlow</TabsTrigger>
             <TabsTrigger value="history"><Clock className="h-3.5 w-3.5 mr-1" /> History</TabsTrigger>
           </TabsList>
 
@@ -97,6 +110,10 @@ export default function AAOStudioPage() {
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          <TabsContent value="museflow">
+            <MuseFlowPanel />
           </TabsContent>
 
           <TabsContent value="history">

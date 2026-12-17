@@ -1894,6 +1894,83 @@ export type Database = {
           },
         ]
       }
+      museflow_workflows: {
+        Row: {
+          aspect_ratio: string
+          brand_id: string | null
+          created_at: string
+          definition: NonNullable<Json>
+          exported_at: string | null
+          id: string
+          org_id: string | null
+          result_summary: NonNullable<Json>
+          returned_at: string | null
+          scene_count: number
+          script_id: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aspect_ratio?: string
+          brand_id?: string | null
+          created_at?: string
+          definition: NonNullable<Json>
+          exported_at?: string | null
+          id?: string
+          org_id?: string | null
+          result_summary?: NonNullable<Json>
+          returned_at?: string | null
+          scene_count: number
+          script_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          aspect_ratio?: string
+          brand_id?: string | null
+          created_at?: string
+          definition?: NonNullable<Json>
+          exported_at?: string | null
+          id?: string
+          org_id?: string | null
+          result_summary?: NonNullable<Json>
+          returned_at?: string | null
+          scene_count?: number
+          script_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "museflow_workflows_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "business_dna"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "museflow_workflows_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "museflow_workflows_script_id_fkey"
+            columns: ["script_id"]
+            isOneToOne: false
+            referencedRelation: "video_scripts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
