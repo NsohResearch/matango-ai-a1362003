@@ -46,7 +46,9 @@ export default function PayStep({ tier, deploymentId, status, onNext, onRefresh 
           {tier.features.map((f) => <li key={f}>{f}</li>)}
         </ul>
         <p className="mt-6 max-w-prose rounded-md border-l-4 border-accent bg-accent/10 p-4 text-sm">
-          Paying doesn't start calls right away. Ka'h begins answering once Matango connects your phone line, calendar and texting. Your monthly plan starts today.
+          {status.canPay
+            ? "Ka'h is ready for your calls. Your monthly plan starts when you pay, and you can go live right after."
+            : "You pay last. Payment opens once your setup is finished and Matango has connected your phone line, calendar and texting."}
         </p>
       </div>
 
@@ -54,13 +56,13 @@ export default function PayStep({ tier, deploymentId, status, onNext, onRefresh 
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between"><dt>{tier.name}, first month</dt><dd>{usd(tier.price)}</dd></div>
           {setup > 0 && <div className="flex justify-between"><dt>One-time setup</dt><dd>{usd(setup)}</dd></div>}
-          <div className="flex justify-between border-t pt-3 text-base font-semibold"><dt>Due today</dt><dd>{usd(tier.price + setup)}</dd></div>
+          <div className="flex justify-between border-t pt-3 text-base font-semibold"><dt>Due when you pay</dt><dd>{usd(tier.price + setup)}</dd></div>
         </dl>
         <p className="mt-2 text-xs text-muted-foreground">Then {usd(tier.price)} a month until you cancel.</p>
         <Button size="lg" className="mt-6 w-full" disabled={opening || !status.canPay} onClick={pay}>
           {opening && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Pay {usd(tier.price + setup)}
         </Button>
-        {!status.canPay && <p className="mt-3 text-xs text-muted-foreground">Finish your business details and confirm the roofing pack first.</p>}
+        {!status.canPay && <Button variant="outline" className="mt-3 w-full" onClick={onNext}>See what's left</Button>}
         <Button variant="link" className="mt-2 h-auto w-full p-0 text-xs" onClick={onRefresh}>I already paid, check again</Button>
       </div>
     </div>

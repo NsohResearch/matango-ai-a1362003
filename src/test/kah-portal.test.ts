@@ -38,6 +38,11 @@ describe("Ka'h go-live rule", () => {
   it("blocks when the phone line is not connected", () => {
     expect(blockers({ connections: { ...ready.connections, voice: false, phoneNumber: false } })).toEqual(["voice", "number"]);
   });
+  it("holds payment until Ka'h can answer calls", () => {
+    const unpaid = { ...ready, subscription: null };
+    expect(evaluateReadiness({ ...unpaid, connections: { ...ready.connections, phoneNumber: false } }).canPay).toBe(false);
+    expect(evaluateReadiness({ ...unpaid, connections: { ...ready.connections, phoneNumber: false } }).needsConnecting).toBe(true);
+  });
   it("does not offer payment before the pack is confirmed, or twice", () => {
     expect(evaluateReadiness({ ...ready, subscription: null }).canPay).toBe(true);
     expect(evaluateReadiness({ ...ready, subscription: null, packConfirmedAt: null }).canPay).toBe(false);

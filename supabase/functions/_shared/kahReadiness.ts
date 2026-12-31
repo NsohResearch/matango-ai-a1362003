@@ -49,7 +49,7 @@ export function packProblems(docs: PromptDoc[]): { missing: string[]; unfinished
   };
 }
 
-export function evaluateReadiness(i: ReadinessInput): { ready: boolean; canPay: boolean; items: ReadinessItem[] } {
+export function evaluateReadiness(i: ReadinessInput): { ready: boolean; canPay: boolean; needsConnecting: boolean; items: ReadinessItem[] } {
   const { missing, unfinished } = packProblems(i.docs);
   const packLoaded = missing.length === 0 && unfinished.length === 0;
   const passes = currentPasses(i.runs, i.fingerprint).length;
@@ -70,14 +70,17 @@ export function evaluateReadiness(i: ReadinessInput): { ready: boolean; canPay: 
       detail: `${passes} of ${SCENARIOS.length} passed with your current answers` },
     { id: "payment", owner: "business", label: "Plan and setup fee paid", ok: paid && setupPaid,
       detail: paid ? (setupPaid ? "Paid" : "The setup fee is still unpaid") : "Not paid yet" },
-    { id: "voice", owner: "matango", label: "Phone voice connected", ok: i.connections.voice, detail: i.connections.voice ? "Connected" : "Matango is connecting this" },
+    { id: "voice", owner: "matango", label: "Phone voice connected", ok: i.connections.voice, detail: i.connections.voice ? "Connected" : "Matango sets this up" },
     { id: "number", owner: "matango", label: "Phone number routed to Ka'h", ok: i.connections.phoneNumber, detail: i.connections.phoneNumber ? "Connected" : "Matango assigns this" },
     { id: "calendar", owner: "matango", label: "Calendar connected", ok: i.connections.calendar, detail: i.connections.calendar ? "Connected" : "Needed before Ka'h can book inspections" },
     { id: "texting", owner: "matango", label: "Text messages connected", ok: i.connections.texting, detail: i.connections.texting ? "Connected" : "Needed for confirmations and missed-call texts" },
   ];
   return {
     ready: items.every((x) => x.ok),
-    canPay: items.filter((x) => ["pack", "confirmed", "area", "transfer"].includes(x.id)).every((x) => x.ok) && !paid,
+    // Payment comes last: nobody pays before Ka'h can answer their calls.
+    canPay: !paid && items.every((x) => x.ok || x.id === "payment"),
+    // The business has done its part and is waiting for Matango.
+    needsConnecting: items.every((x) => x.ok || x.id === "payment" || x.owner === "matango") && items.some((x) => !x.ok && x.owner === "matango"),
     items,
   };
 }

@@ -51,9 +51,8 @@ export async function recordKahSubscription(admin: any, sub: any, opts: { setupP
 
   if (wasPaid !== isPaid) {
     await audit(admin, row.user_id, isPaid ? "kah_plan_activated" : "kah_plan_ended", deploymentId, { tier: row.tier, status: sub.status });
-    if (isPaid) await tellMatango(admin, deploymentId, row.tier);
     // Ka'h stops answering when the plan ends.
-    else await admin.from("operator_deployments").update({ status: "paused" }).eq("id", deploymentId).eq("status", "live");
+    if (!isPaid) await admin.from("operator_deployments").update({ status: "paused" }).eq("id", deploymentId).eq("status", "live");
   }
   return saved;
 }
@@ -65,15 +64,16 @@ export async function audit(admin: any, userId: string, action: string, deployme
   if (error) console.error("[KAH] audit write failed", error.message);
 }
 
-/** Lets Matango staff know there is a phone line to connect. */
-async function tellMatango(admin: any, deploymentId: string, tier: string) {
-  const { data: dep } = await admin.from("operator_deployments").select("display_name").eq("id", deploymentId).maybeSingle();
+/** Tells Matango staff, once per business, that its phone line is ready to be connected. */
+export async function requestConnection(admin: any, dep: any) {
+  if (dep.config?.connect_requested_at) return;
   const { data: staff } = await admin.from("user_roles").select("user_id").in("role", ["admin", "super_admin"]);
   const ids = [...new Set((staff ?? []).map((s: any) => s.user_id))];
   if (!ids.length) return;
   const { error } = await admin.from("notifications").insert(ids.map((user_id) => ({
-    user_id, type: "billing", title: "Ka'h customer ready to connect",
-    message: `${dep?.display_name ?? "A business"} paid for the ${tier} plan. Connect its phone line, calendar and texting.`,
+    user_id, type: "operator", title: "Ka'h customer ready to connect",
+    message: `${dep.display_name} passed its test calls. Connect its phone line, calendar and texting so it can pay and go live.`,
   })));
-  if (error) console.error("[KAH] staff notice failed", error.message);
+  if (error) { console.error("[KAH] staff notice failed", error.message); return; }
+  await admin.from("operator_deployments").update({ config: { ...dep.config, connect_requested_at: new Date().toISOString() } }).eq("id", dep.id);
 }

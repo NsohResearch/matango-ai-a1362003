@@ -6,7 +6,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import { promptFingerprint } from "../_shared/kahPrompt.ts";
 import { evaluateReadiness, PAID_STATUSES } from "../_shared/kahReadiness.ts";
-import { audit, KAH_PLANS, recordKahSubscription } from "../_shared/kahBilling.ts";
+import { audit, KAH_PLANS, recordKahSubscription, requestConnection } from "../_shared/kahBilling.ts";
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status"), deployment_id: z.string().uuid() }),
@@ -47,6 +47,7 @@ Deno.serve(async (req) => {
     const readiness = await loadReadiness(admin, dep, subscription);
 
     if (body.action === "status") {
+      if (readiness.needsConnecting) await requestConnection(admin, dep);
       const { data: fresh } = await admin.from("operator_deployments").select("status").eq("id", dep.id).single();
       return json({ ...readiness, status: fresh?.status ?? dep.status, subscription: publicSubscription(subscription) });
     }
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
 
     // checkout
     if (subscription && PAID_STATUSES.includes(subscription.status)) return json({ error: "This business already has a Ka'h plan." }, 409);
-    if (!readiness.canPay) return json({ error: "Finish your business details and confirm the roofing pack first." }, 409);
+    if (!readiness.canPay) return json({ error: "Payment opens once your setup is finished and Matango has connected your phone line, calendar and texting." }, 409);
 
     const plan = KAH_PLANS[body.tier];
     // Reuse a payment page that is still open, so two clicks can't start two plans.

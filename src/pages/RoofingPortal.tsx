@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 const STEPS = [
   { id: "business", label: "Your business", title: "Tell Ka'h about your business" },
   { id: "pack", label: "Roofing pack", title: "What Ka'h will tell callers" },
-  { id: "tests", label: "Test calls", title: "Hear how Ka'h handles ten calls" },
+  { id: "tests", label: "Test calls", title: "See how Ka'h handles ten calls" },
   { id: "pay", label: "Payment", title: "Hire Ka'h" },
   { id: "launch", label: "Go live", title: "Before Ka'h answers" },
 ] as const;
@@ -55,7 +55,7 @@ function Welcome() {
             <div>
               <h1 className="font-display text-4xl font-semibold leading-tight text-cream-50 md:text-6xl">Put Ka'h on your roofing company's phones</h1>
               <p className="mt-6 max-w-xl text-lg text-cream-100/80">
-                Set up your account, load the roofing pack and run ten practice calls for free. Pay when you're ready to hire.
+                Set up your account, load the roofing pack and run ten practice calls for free. You pay only when Ka'h is ready to answer your calls.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button asChild size="lg"><Link to={`/auth?mode=signup&next=${next}`}>Create your account</Link></Button>
@@ -68,7 +68,7 @@ function Welcome() {
         <section className="px-6 py-20">
           <div className="container mx-auto grid max-w-5xl gap-12 md:grid-cols-[1fr_300px]">
             <ol className="space-y-6">
-              {["Enter your company details, hours and ZIP codes", "Load the roofing pack and correct anything that isn't true for you", "Run ten practice calls and read every word", "Pay for your plan", "Matango connects your phone line, and Ka'h starts answering"].map((s, i) => (
+              {["Enter your company details, hours and ZIP codes", "Load the roofing pack and correct anything that isn't true for you", "Run ten practice calls and read every word", "Matango connects your phone line, calendar and texting", "Pay for your plan, and Ka'h starts answering"].map((s, i) => (
                 <li key={s} className="flex gap-5 border-b pb-6 last:border-0">
                   <span className="font-display text-3xl leading-none text-primary">{i + 1}</span><span className="pt-1">{s}</span>
                 </li>
@@ -101,7 +101,7 @@ function Portal() {
     if (!checkout || !status.data) return;
     const paid = status.data.items.find((i) => i.id === "payment")?.ok;
     if (checkout === "success") {
-      if (paid) toast.success("Payment received. Matango has been told to connect your phone line.");
+      if (paid) toast.success("Payment received. Ka'h is ready to go live.");
       else toast.message("Your payment is still being confirmed. Check again in a minute.");
     } else toast.message("Payment cancelled. Nothing was charged.");
     setParams((p) => { p.delete("checkout"); return p; }, { replace: true });
@@ -180,7 +180,7 @@ function Portal() {
               <div className="space-y-6">
                 {docs.data?.length ? <ScenarioRunner deploymentId={dep!.id} onFinished={portal.refresh} />
                   : <p className="text-muted-foreground">Load the roofing pack first.</p>}
-                {status.data && !done.tests && <p className="text-sm text-muted-foreground">{status.data.items.find((i) => i.id === "tests")?.detail}. Changing an answer means running the calls again.</p>}
+                {status.data && !status.isFetching && !done.tests && <p className="text-sm text-muted-foreground">{status.data.items.find((i) => i.id === "tests")?.detail}. Changing an answer means running the calls again.</p>}
                 <div className="flex justify-end border-t pt-6"><Button size="lg" variant={done.tests ? "default" : "outline"} onClick={() => go("pay")}>Continue to payment</Button></div>
               </div>
             ) : !status.data ? (
