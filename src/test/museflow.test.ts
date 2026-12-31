@@ -55,12 +55,14 @@ describe("MuseFlow workflow handoff", () => {
       ...recipe,
       characterName: "Dr. J",
       characterAliases: ["Marcus"],
+      characterLock: "Marcus: professional roofing specialist in a navy jacket.",
       scenes: [{ ...recipe.scenes[0], visual_direction: "Marcus examines the roof.", dialogue: "Marcus will call you." }],
     });
     const promptText = file.workflow.nodes.filter((node) => node.type === "prompt").map((node) => String(node.data.text)).join("\n");
     expect(promptText).toContain("Main character: Dr. J");
     expect(promptText).toContain("Dr. J examines the roof.");
     expect(promptText).not.toContain("Marcus");
+    expect(file.workflow.settings.matango.characterLock).toContain("Dr. J");
     expect(file.workflow.notes[0]?.text).toContain("Dr. J will call you.");
   });
 

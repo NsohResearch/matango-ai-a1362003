@@ -163,7 +163,7 @@ function normalizeSceneCharacterNames(scene: MatangoScene, recipe: MuseFlowRecip
   const characterName = recipe.characterName?.trim();
   if (!characterName) return scene;
   const normalized = { ...scene };
-  for (const field of ["visual_direction", "image_prompt", "video_prompt", "dialogue"] as const) {
+  for (const field of ["visual_direction", "image_prompt", "video_prompt", "dialogue", "camera_direction", "text_overlay", "audio_direction", "negative_prompt"] as const) {
     const value = scene[field];
     if (value) normalized[field] = canonicalizeMuseFlowCharacterName(value, characterName, recipe.characterAliases || []);
   }
@@ -212,7 +212,13 @@ export function buildMuseFlowWorkflow(recipe: MuseFlowRecipe): MuseFlowFile {
     );
     edges.push({ id: "character-reference-edge", source: "character-reference-input", sourcePort: "image", target: "references-shared", targetPort: "reference1" });
   }
-  const scenes = recipe.scenes.map((scene) => normalizeSceneCharacterNames(scene, recipe));
+  const normalizedRecipe: MuseFlowRecipe = {
+    ...recipe,
+    characterLock: recipe.characterName?.trim()
+      ? canonicalizeMuseFlowCharacterName(recipe.characterLock, recipe.characterName, recipe.characterAliases || [])
+      : recipe.characterLock,
+  };
+  const scenes = recipe.scenes.map((scene) => normalizeSceneCharacterNames(scene, normalizedRecipe));
   const videoIds: string[] = [];
   const durations: Record<string, number> = {};
   const voiceNotes: string[] = [];
@@ -233,10 +239,10 @@ export function buildMuseFlowWorkflow(recipe: MuseFlowRecipe): MuseFlowFile {
     const duration = nearestMuseFlowDuration(scene.duration_seconds ?? scene.duration ?? 5);
 
     nodes.push(
-      { id: imagePromptId, type: "prompt", x, y, data: { text: sceneImagePrompt(scene, recipe), sceneLabel: label } },
+      { id: imagePromptId, type: "prompt", x, y, data: { text: sceneImagePrompt(scene, normalizedRecipe), sceneLabel: label } },
       { id: imageId, type: "generateImage", x: x + 330, y, data: { model: "muse-image", size: recipe.aspectRatio, status: "idle", sceneLabel: label } },
       { id: negativeId, type: "negativePrompt", x, y: y + 270, data: { text: joinPrompt(recipe.negativePrompt, scene.negative_prompt) || "blurry, low quality, distorted anatomy, text, watermark", sceneLabel: label } },
-      { id: videoPromptId, type: "prompt", x, y: y + 540, data: { text: sceneVideoPrompt(scene, recipe), sceneLabel: label } },
+      { id: videoPromptId, type: "prompt", x, y: y + 540, data: { text: sceneVideoPrompt(scene, normalizedRecipe), sceneLabel: label } },
       { id: videoId, type: "generateVideo", x: x + 330, y: y + 540, data: { model: "muse-video", size: recipe.aspectRatio, duration, continuity: videoIds.length > 0, status: "idle", sceneLabel: label } },
     );
 
@@ -290,7 +296,7 @@ export function buildMuseFlowWorkflow(recipe: MuseFlowRecipe): MuseFlowFile {
           styleLock: recipe.styleLock,
           characterName: recipe.characterName?.trim() || "",
           characterAliases: (recipe.characterAliases || []).map((alias) => alias.trim()).filter(Boolean),
-          characterLock: recipe.characterLock,
+          characterLock: normalizedRecipe.characterLock,
           setLock: recipe.setLock,
           negativePrompt: recipe.negativePrompt,
         },

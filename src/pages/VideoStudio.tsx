@@ -30,6 +30,7 @@ import {
 import StepTransition from "@/components/system/StepTransition";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveAssetUrl } from "@/lib/storage";
+import { buildScriptToVideoPrompt } from "@/lib/video-prompt";
 
 /** Resolves a storage path to a displayable image */
 const StorageImageThumb = ({ urlOrPath, bucket }: { urlOrPath: string; bucket: string }) => {
@@ -316,13 +317,15 @@ const VideoStudioPage = () => {
   };
 
   const handleScriptToVideo = () => {
-    if (!stv.script_id) { toast.error("Select a script first"); return; }
+    if (!selectedScript) { toast.error("Select a script first"); return; }
     if (!allowedQualities.includes(stv.quality)) { toast.error("Launch a higher plan to access this quality level."); return; }
+    const selectedInfluencer = influencers?.find((influencer) => influencer.id === stv.influencer_id);
     createJob.mutate(
       {
         job_type: "text-to-video",
         script_id: stv.script_id || undefined,
         influencer_id: stv.influencer_id || undefined,
+        prompt: buildScriptToVideoPrompt(selectedScript, selectedInfluencer),
         lip_sync: false,
         input_refs: { format_preset: stv.format_preset, quality: stv.quality },
       },

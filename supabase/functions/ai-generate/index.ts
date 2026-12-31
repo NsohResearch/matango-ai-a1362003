@@ -150,6 +150,8 @@ You must:
 - Use Brand Brain rules strictly.
 - Respect forbidden phrases.
 - Maintain tone consistency.
+- When influencerProfile is supplied, use its name as the only canonical character name in every scene; never invent alternative names for the same person.
+- Keep the selected influencer's visual and personality description consistent across scenes.
 - Structure script into scenes.
 - Optimize for chosen platform format.
 - Keep length within requested duration.

@@ -322,7 +322,7 @@ export function useCreateVideoJob() {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
-    mutationFn: async (values: { job_type: string; script_id?: string; influencer_id?: string; lip_sync?: boolean; input_refs?: Record<string, unknown> }) => {
+    mutationFn: async (values: { job_type: string; script_id?: string; influencer_id?: string; prompt?: string; lip_sync?: boolean; input_refs?: Record<string, unknown> }) => {
       // Call the edge function to create and process the job
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/process-video-job`, {
