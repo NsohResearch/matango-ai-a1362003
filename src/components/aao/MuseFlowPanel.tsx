@@ -306,7 +306,7 @@ export default function MuseFlowPanel() {
         <Workflow className="h-4 w-4" />
         <AlertTitle>MuseFlow runs in your browser</AlertTitle>
         <AlertDescription>
-          Matango prepares and tracks the workflow. Generation starts only after you import the file into the 26Flow extension and run it with your signed-in Muse.ai session.
+          Matango prepares and tracks the workflow. Muse.ai cannot run inside another website, so open it in its own browser tab or window and sign in. Generation starts only after you import the file into the 26Flow extension and run it there.
         </AlertDescription>
       </Alert>
 
@@ -438,7 +438,7 @@ export default function MuseFlowPanel() {
             {[
               ["1", "Save and download", "Matango writes a reusable 26Flow JSON file with scenes, prompts, references, and timeline order."],
               ["2", "Import into MuseFlow", "Open the extension, choose Import workflow, and select the downloaded file."],
-              ["3", "Run in Muse.ai", "Keep your signed-in Muse.ai chat open. Review the generation order, then run the selected nodes."],
+              ["3", "Run in Muse.ai", "Keep the signed-in Muse.ai chat open in its own tab or window. Review the generation order, then run the selected nodes."],
               ["4", "Bring back the result", "Use Save workflow in MuseFlow, then Check return here to record generated asset counts."],
             ].map(([number, heading, body]) => (
               <div key={number} className="flex gap-3">
@@ -448,9 +448,9 @@ export default function MuseFlowPanel() {
             ))}
             <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">
               <Button asChild variant="outline" className="flex-1"><a href={MUSEFLOW_INSTALL_URL} target="_blank" rel="noreferrer"><ArrowDownToLine className="mr-2 h-4 w-4" /> Install MuseFlow</a></Button>
-              <Button asChild variant="outline" className="flex-1"><a href={MUSE_AI_URL} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Open Muse.ai</a></Button>
+              <Button asChild variant="outline" className="flex-1"><a href={MUSE_AI_URL} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Open Muse.ai in new tab</a></Button>
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">Muse.ai controls generation availability and output settings. Returned media stays in MuseFlow; this handoff records status and counts, not the media files.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">If Muse.ai says “refused to connect” or shows ERR_BLOCKED_BY_RESPONSE, it was opened inside another page. Open https://muse.ai directly in a normal browser tab instead. Muse.ai controls generation availability and output settings; returned media stays in MuseFlow.</p>
           </CardContent>
         </Card>
       </div>
