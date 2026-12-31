@@ -1,43 +1,17 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Phone, MessageSquare, PhoneForwarded, Loader2 } from "lucide-react";
+import { Check, Phone, MessageSquare, PhoneForwarded } from "lucide-react";
 import { KAH_TIERS, KAH_OVERAGES } from "@/config/kahTiers";
-import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
-import { useState } from "react";
-import { toast } from "sonner";
 
 export default function KahPricing() {
-  const { user } = useAuth();
-  const [loading, setLoading] = useState<string | null>(null);
-
-  const checkout = async (priceId?: string, tierId?: string) => {
-    if (!priceId) {
-      if (tierId === "enterprise") { window.location.href = "/contact?type=kah_enterprise"; return; }
-      if (tierId === "pilot") {
-        window.location.href = user ? "/operators/kah/roofers" : "/auth?mode=signup&intent=kah_pilot";
-        return;
-      }
-      return;
-    }
-    if (!user) { window.location.href = `/auth?mode=signup&intent=kah_${tierId}`; return; }
-    setLoading(tierId ?? priceId);
-    try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { priceId, mode: "subscription" },
-      });
-      if (error) throw error;
-      if (data?.url) window.open(data.url, "_blank");
-    } catch (e: any) {
-      toast.error(e.message ?? "Checkout failed");
-    } finally {
-      setLoading(null);
-    }
-  };
+  const navigate = useNavigate();
+  // Every plan starts in the portal: account, roofing pack, test calls, then payment with its setup fee.
+  const choose = (tierId: string) =>
+    navigate(tierId === "enterprise" ? "/contact?type=kah_enterprise" : tierId === "pilot" || tierId === "crew" ? "/portal/roofing" : `/portal/roofing?plan=${tierId}`);
 
   return (
     <div className="min-h-screen bg-background">
@@ -92,10 +66,8 @@ export default function KahPricing() {
                 <Button
                   className="w-full"
                   variant={t.highlight ? "default" : "outline"}
-                  disabled={loading === t.id}
-                  onClick={() => checkout(t.priceId, t.id)}
+                  onClick={() => choose(t.id)}
                 >
-                  {loading === t.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
                   {t.id === "pilot" ? "Start free pilot" :
                     t.id === "enterprise" ? "Contact sales" :
                     `Choose ${t.name}`}

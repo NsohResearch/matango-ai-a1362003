@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { platformPlan } from "../_shared/kahBilling.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -64,7 +65,7 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const activeSub = subscriptions.data.find(s => s.status === "active" || s.status === "past_due" || s.status === "trialing");
+    const activeSub = subscriptions.data.find((s: any) => platformPlan(s) && ["active", "past_due", "trialing"].includes(s.status));
     
     if (!activeSub) {
       logStep("No active subscription in Stripe, checking profile override");
@@ -96,12 +97,8 @@ serve(async (req) => {
     logStep("Found subscription", { productId, subscriptionEnd, status: sub.status });
 
     // Map product IDs to plan names
-    const PRODUCT_MAP: Record<string, string> = {
-      "prod_TyZk4lrpOZD0eE": "basic",
-      "prod_TyZkDIfLRosrEY": "agency",
-    };
     const PLAN_RANK: Record<string, number> = { free: 0, basic: 1, agency: 2, enterprise: 3 };
-    const stripePlan = PRODUCT_MAP[productId] || "basic";
+    const stripePlan = platformPlan(sub)!;
 
     // Respect manual profile override if it's a higher tier
     const { data: profile } = await supabaseClient

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { KAH_TIERS, KAH_OVERAGES } from "@/config/kahTiers";
+import { openKahCheckout } from "@/lib/kahCheckout";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,6 +29,8 @@ export default function BillingUsage({ deploymentId }: { deploymentId: string })
         .eq("deployment_id", deploymentId)
         .eq("channel", "sms")
         .gte("started_at", startOfMonth.toISOString());
+      const { data: plan } = await supabase.from("operator_subscriptions").select("tier,status").eq("deployment_id", deploymentId).maybeSingle();
+      if (plan && ["active", "trialing", "past_due"].includes(plan.status)) setActiveTier(plan.tier);
       setUsage({ calls: calls ?? 0, sms: sms ?? 0 });
       setLoading(false);
     })();
@@ -37,13 +40,10 @@ export default function BillingUsage({ deploymentId }: { deploymentId: string })
   const cap = tier.id === "pilot" ? 100 : tier.id === "solo" ? 500 : tier.id === "crew" ? 2000 : tier.id === "fleet" ? 7500 : Infinity;
   const pct = Math.min(100, (usage.calls / cap) * 100);
 
-  const openCheckout = async (priceId?: string, id?: string) => {
-    if (!priceId) return;
-    setBusy(id ?? null);
+  const openCheckout = async (id: string) => {
+    setBusy(id);
     try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", { body: { priceId, mode: "subscription" } });
-      if (error) throw error;
-      if (data?.url) window.open(data.url, "_blank");
+      await openKahCheckout(deploymentId, id);
     } catch (e: any) {
       toast.error(e.message ?? "Failed to open checkout");
     } finally { setBusy(null); }
@@ -113,14 +113,14 @@ export default function BillingUsage({ deploymentId }: { deploymentId: string })
                   <p className="font-semibold">{t.name}</p>
                   <p className="text-sm">${t.price}<span className="text-xs text-muted-foreground">/mo</span></p>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">{t.calls}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t.calls}{t.setupFee ? ` · $${t.setupFee.toLocaleString()} setup` : ""}</p>
                 <Button
                   size="sm" className="w-full mt-2" variant={t.highlight ? "default" : "outline"}
-                  disabled={busy === t.id}
-                  onClick={() => { setActiveTier(t.id); openCheckout(t.priceId, t.id); }}
+                  disabled={busy === t.id || activeTier === t.id}
+                  onClick={() => activeTier === "pilot" ? openCheckout(t.id) : openPortal()}
                 >
                   {busy === t.id && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
-                  Choose {t.name}
+                  {activeTier === t.id ? "Current plan" : `Choose ${t.name}`}
                 </Button>
               </div>
             ))}

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { platformPlan } from "../_shared/kahBilling.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,8 +55,9 @@ serve(async (req) => {
     // For subscription mode, allow switching plans mid-cycle
     if (checkoutMode === "subscription" && customerId) {
       // Check for existing active subscription
-      const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 1 });
-      if (subs.data.length > 0) {
+      const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 20 });
+      // A Ka'h plan is billed separately and must not block buying a platform plan.
+      if (subs.data.some(platformPlan)) {
         // Use the Stripe customer portal for plan changes (upgrade/downgrade)
         logStep("Active subscription found, creating portal session for plan change");
         const portalSession = await stripe.billingPortal.sessions.create({

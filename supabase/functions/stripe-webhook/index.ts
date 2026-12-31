@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { platformPlan, recordKahSubscription } from "../_shared/kahBilling.ts";
 
 const logStep = (step: string, details?: any) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
@@ -36,8 +37,11 @@ serve(async (req) => {
       event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
       logStep("Signature verified", { type: event.type });
     } else {
-      event = JSON.parse(body) as Stripe.Event;
-      logStep("No webhook secret — parsing raw event", { type: event.type });
+      // Without a signing secret, trust only the event id and read the event back from Stripe.
+      const id = JSON.parse(body)?.id;
+      if (typeof id !== "string" || !/^evt_\w+$/.test(id)) throw new Error("Invalid event");
+      event = await stripe.events.retrieve(id);
+      logStep("Event read back from Stripe", { type: event.type });
     }
 
     switch (event.type) {
@@ -49,12 +53,14 @@ serve(async (req) => {
         const email = session.customer_details?.email || session.customer_email;
         if (email && session.subscription) {
           const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
-          const productId = subscription.items.data[0]?.price.product as string;
-          const PRODUCT_MAP: Record<string, string> = {
-            "prod_TyZk4lrpOZD0eE": "basic",
-            "prod_TyZkDIfLRosrEY": "agency",
-          };
-          const plan = PRODUCT_MAP[productId] || "basic";
+          if (subscription.metadata?.deployment_id) {
+            await recordKahSubscription(supabaseAdmin, subscription, {
+              setupPaid: session.payment_status === "paid" && session.metadata?.setup_included === "true",
+            });
+            break;
+          }
+          const plan = platformPlan(subscription);
+          if (!plan) break;
 
           const { data: profile } = await supabaseAdmin
             .from("profiles")
@@ -66,7 +72,7 @@ serve(async (req) => {
               .from("profiles")
               .update({ plan })
               .eq("user_id", profile.user_id);
-            logStep("Profile updated", { userId: profile.user_id, plan, productId });
+            logStep("Profile updated", { userId: profile.user_id, plan });
           }
         }
         break;
@@ -75,20 +81,18 @@ serve(async (req) => {
       case "customer.subscription.updated": {
         const sub = event.data.object as Stripe.Subscription;
         logStep("Subscription updated", { status: sub.status, customerId: sub.customer });
+        if (sub.metadata?.deployment_id) { await recordKahSubscription(supabaseAdmin, sub); break; }
+        const paidPlan = platformPlan(sub);
+        if (!paidPlan) break;
 
         const customer = await stripe.customers.retrieve(sub.customer as string) as Stripe.Customer;
         if (customer.email) {
-          const PRODUCT_MAP: Record<string, string> = {
-            "prod_TyZk4lrpOZD0eE": "basic",
-            "prod_TyZkDIfLRosrEY": "agency",
-          };
-          const productId = sub.items.data[0]?.price.product as string;
-          const plan = sub.status === "active" ? (PRODUCT_MAP[productId] || "basic") : "free";
+          const plan = sub.status === "active" ? paidPlan : "free";
           await supabaseAdmin
             .from("profiles")
             .update({ plan })
             .eq("email", customer.email);
-          logStep("Profile plan synced", { email: customer.email, plan, productId });
+          logStep("Profile plan synced", { email: customer.email, plan });
         }
         break;
       }
@@ -96,6 +100,8 @@ serve(async (req) => {
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
         logStep("Subscription deleted", { customerId: sub.customer });
+        if (sub.metadata?.deployment_id) { await recordKahSubscription(supabaseAdmin, sub); break; }
+        if (!platformPlan(sub)) break;
 
         const customer = await stripe.customers.retrieve(sub.customer as string) as Stripe.Customer;
         if (customer.email) {

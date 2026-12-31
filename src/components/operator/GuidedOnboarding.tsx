@@ -9,6 +9,7 @@ import { KNOWLEDGE_CATEGORIES, KAH_TEST_SCENARIOS, KAH_TOOLS } from "@/lib/opera
 import KnowledgeManager from "./KnowledgeManager";
 import ServiceAreaEditor from "./ServiceAreaEditor";
 import TestScenarios from "./TestScenarios";
+import ScenarioRunner from "./ScenarioRunner";
 import ToolRegistry from "./ToolRegistry";
 
 interface Props {
@@ -22,12 +23,14 @@ export default function GuidedOnboarding({ deployment, onUpdate, onJumpToVoice }
   const [tools, setTools] = useState<{ tool_name: string; is_enabled: boolean }[]>([]);
   const [runs, setRuns] = useState<{ scenario_id: string; status: string }[]>([]);
   const [step, setStep] = useState(0);
+  const roofing = deployment.industry_slug === "roofers";
 
   const load = async () => {
     const [d, t, r] = await Promise.all([
       (supabase as any).from("operator_knowledge_docs").select("category").eq("deployment_id", deployment.id),
       (supabase as any).from("operator_tools").select("tool_name,is_enabled").eq("deployment_id", deployment.id),
-      (supabase as any).from("operator_test_runs").select("scenario_id,status").eq("deployment_id", deployment.id),
+      (supabase as any).from("operator_test_runs").select("scenario_id,status").eq("deployment_id", deployment.id)
+        .eq("source", roofing ? "automatic" : "manual").order("created_at", { ascending: false }),
     ]);
     setDocs(d.data ?? []); setTools(t.data ?? []); setRuns(r.data ?? []);
   };
@@ -42,14 +45,15 @@ export default function GuidedOnboarding({ deployment, onUpdate, onJumpToVoice }
   const schedulingReady = tools.some(t => t.tool_name === "book_inspection" && t.is_enabled) &&
     tools.some(t => t.tool_name === "check_availability" && t.is_enabled);
   const voiceReady = !!deployment.config?.retell_agent_id;
-  const passes = runs.filter(r => r.status === "pass").length;
+  // Newest first: only the latest result of each test call counts.
+  const passes = KAH_TEST_SCENARIOS.filter(s => runs.find(r => r.scenario_id === s.id)?.status === "pass").length;
   const testsReady = passes === KAH_TEST_SCENARIOS.length;
 
   const steps = [
     { id: 0, title: "Load Ka'h knowledge", icon: BookOpen,
       done: knowledgeCovered >= KNOWLEDGE_CATEGORIES.length,
       detail: `${knowledgeCovered}/${KNOWLEDGE_CATEGORIES.length} categories filled`,
-      content: <KnowledgeManager deploymentId={deployment.id} /> },
+      content: <KnowledgeManager deploymentId={deployment.id} sectorSlug={deployment.industry_slug} /> },
     { id: 1, title: "Set service area", icon: MapPin,
       done: serviceAreaSet,
       detail: serviceAreaSet ? "Configured" : "ZIP list or radius required",
@@ -68,7 +72,7 @@ export default function GuidedOnboarding({ deployment, onUpdate, onJumpToVoice }
     { id: 4, title: "Run 10 test-call scenarios", icon: Rocket,
       done: testsReady,
       detail: `${passes}/${KAH_TEST_SCENARIOS.length} passed`,
-      content: <TestScenarios deploymentId={deployment.id} /> },
+      content: roofing ? <ScenarioRunner deploymentId={deployment.id} onFinished={load} /> : <TestScenarios deploymentId={deployment.id} /> },
   ];
 
   const completedCount = steps.filter(s => s.done).length;

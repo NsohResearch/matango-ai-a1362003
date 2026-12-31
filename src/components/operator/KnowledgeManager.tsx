@@ -35,6 +35,7 @@ interface Doc {
   mime_type: string | null;
   storage_path: string | null;
   updated_at: string;
+  metadata?: { pack_key?: string } | null;
 }
 
 const DOC_TYPES = [
@@ -148,7 +149,10 @@ export default function KnowledgeManager({ deploymentId, sectorSlug = "roofers" 
     if (!user) return;
     setSeeding(true);
     try {
-      const rows = sector.pack.map(d => ({
+      const have = new Set(docs.flatMap(d => [d.title, d.metadata?.pack_key ?? d.title]));
+      const missing = sector.pack.filter(d => !have.has(d.title));
+      if (!missing.length) { toast.message("The starter pack is already loaded."); return; }
+      const rows = missing.map(d => ({
         deployment_id: deploymentId,
         user_id: user.id,
         category: d.category,
@@ -160,6 +164,7 @@ export default function KnowledgeManager({ deploymentId, sectorSlug = "roofers" 
         tags: d.tags ?? [],
         status: "active",
         priority: d.priority ?? 0,
+        metadata: { pack: sectorSlug, pack_key: d.title },
       }));
       const { error } = await (supabase as any).from("operator_knowledge_docs").insert(rows);
       if (error) throw error;

@@ -49,6 +49,7 @@ import AdminVideoProviders from "./pages/admin/AdminVideoProviders";
 import KahReceptionist from "./pages/KahReceptionist";
 import KahPricing from "./pages/KahPricing";
 import KahAdmin from "./pages/KahAdmin";
+import RoofingPortal from "./pages/RoofingPortal";
 
 const queryClient = new QueryClient();
 
@@ -130,6 +131,10 @@ const App = () => (
             <Route path="/campaigns/:id" element={<P><CampaignDetail /></P>} />
             <Route path="/schedule" element={<P><Schedule /></P>} />
             <Route path="/social-connections" element={<P><SocialConnections /></P>} />
+
+            {/* Roofing customers: shows its own sign-up when signed out */}
+            <Route path="/portal/roofing" element={<RoofingPortal />} />
+            <Route path="/portal" element={<Navigate to="/portal/roofing" replace />} />
 
             {/* Redirects */}
             <Route path="/studio" element={<Navigate to="/influencer-studio" replace />} />

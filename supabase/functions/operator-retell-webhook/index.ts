@@ -2,11 +2,17 @@
 // operator-tool-call, and stores transcripts/recordings via operator_call_logs.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { Retell } from "npm:retell-sdk@4";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    const payload = await req.json();
+    const key = Deno.env.get("RETELL_API_KEY");
+    if (!key) return json({ error: "Phone service is not connected" }, 503);
+    const raw = await req.text();
+    const signature = req.headers.get("x-retell-signature") ?? "";
+    if (!signature || !(await Retell.verify(raw, key, signature))) return json({ error: "Invalid signature" }, 401);
+    const payload = JSON.parse(raw);
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     // Retell sends two shapes: function calls (name + args + call.agent_id) and call events (event + call).
@@ -33,20 +39,29 @@ Deno.serve(async (req) => {
       const { data: deployment } = await sb.from("operator_deployments")
         .select("id, user_id").eq("config->>retell_agent_id", agentId).maybeSingle();
       if (deployment && (payload.event === "call_ended" || payload.event === "call_analyzed")) {
-        await sb.from("operator_call_logs").insert({
+        const call = payload.call;
+        const analysis = call.call_analysis ?? {};
+        const row = {
           deployment_id: deployment.id,
           user_id: deployment.user_id,
-          call_sid: payload.call.call_id,
-          from_number: payload.call.from_number ?? null,
-          to_number: payload.call.to_number ?? null,
-          direction: payload.call.direction ?? "inbound",
-          duration_seconds: payload.call.duration_ms ? Math.round(payload.call.duration_ms / 1000) : null,
-          transcript: payload.call.transcript ?? null,
-          recording_url: payload.call.recording_url ?? null,
-          qualification_score: payload.call.call_analysis?.custom_analysis_data?.bant_score ?? null,
-          outcome: payload.call.call_analysis?.call_summary ?? null,
-          metadata: payload.call.call_analysis ?? {},
-        });
+          call_sid: call.call_id,
+          caller_number: call.from_number ?? null,
+          direction: call.direction ?? "inbound",
+          duration_seconds: call.duration_ms ? Math.round(call.duration_ms / 1000) : null,
+          ...(call.start_timestamp ? { started_at: new Date(call.start_timestamp).toISOString() } : {}),
+          ended_at: call.end_timestamp ? new Date(call.end_timestamp).toISOString() : null,
+          transcript: call.transcript ?? null,
+          recording_url: call.recording_url ?? null,
+          summary: analysis.call_summary ?? null,
+          metadata: analysis,
+        };
+        // The analysis arrives after the call ends: update that call instead of logging it twice.
+        const { data: existing } = await sb.from("operator_call_logs").select("id")
+          .eq("deployment_id", deployment.id).eq("call_sid", call.call_id).limit(1).maybeSingle();
+        const { error } = existing
+          ? await sb.from("operator_call_logs").update(row).eq("id", existing.id)
+          : await sb.from("operator_call_logs").insert(row);
+        if (error) throw error;
       }
       return json({ ok: true });
     }

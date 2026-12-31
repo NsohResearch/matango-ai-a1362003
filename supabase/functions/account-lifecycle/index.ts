@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { isMatangoSubscription, platformPlan } from "../_shared/kahBilling.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -131,21 +132,20 @@ serve(async (req) => {
         const customerId = customers.data[0].id;
 
         // Find active subscription
-        const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 1 });
-        if (subs.data.length === 0) throw new Error("No active subscription found");
-
-        const sub = subs.data[0];
-        if (mode === "immediate") {
-          await stripe.subscriptions.cancel(sub.id);
-        } else {
-          await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true });
+        const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 100 });
+        // The Stripe account serves other products too: stop only Matango and Ka'h plans.
+        const ours = subs.data.filter(isMatangoSubscription);
+        if (ours.length === 0) throw new Error("No active subscription found");
+        for (const sub of ours) {
+          if (mode === "immediate") await stripe.subscriptions.cancel(sub.id);
+          else await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true });
         }
 
         await supabaseAdmin
           .from("organizations")
           .update({ billing_status: "billing_stopped" })
           .eq("id", orgId);
-        await logEvent("stop_billing", { mode: mode || "end_of_period", subscription_id: sub.id });
+        await logEvent("stop_billing", { mode: mode || "end_of_period", subscription_ids: ours.map((s: Stripe.Subscription) => s.id) });
         result = {
           status: "billing_stopped",
           message: mode === "immediate"
@@ -178,10 +178,11 @@ serve(async (req) => {
               const subs = await stripe.subscriptions.list({
                 customer: customers.data[0].id,
                 status: "active",
-                limit: 1,
+                limit: 100,
               });
-              if (subs.data.length > 0) {
-                await stripe.subscriptions.update(subs.data[0].id, { cancel_at_period_end: true });
+              // Downgrading the platform plan leaves a Ka'h plan running.
+              for (const sub of subs.data.filter(platformPlan)) {
+                await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true });
               }
             }
           }
@@ -239,9 +240,9 @@ serve(async (req) => {
               const subs = await stripe.subscriptions.list({
                 customer: customers.data[0].id,
                 status: "active",
-                limit: 1,
+                limit: 100,
               });
-              for (const sub of subs.data) {
+              for (const sub of subs.data.filter(isMatangoSubscription)) {
                 await stripe.subscriptions.cancel(sub.id);
               }
             }

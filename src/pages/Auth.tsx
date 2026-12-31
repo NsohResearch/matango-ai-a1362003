@@ -9,9 +9,21 @@ import matangoIcon from "@/assets/matango-icon.png";
 import PasswordStrength from "@/components/PasswordStrength";
 import { WELCOME_GREETINGS } from "@/lib/i18n/translations";
 import { useI18n } from "@/lib/i18n/context";
+import { useAuth } from "@/hooks/useAuth";
+
+const NEXT_KEY = "auth_next";
+
+/** Where to go after sign-in: only a page of this site, from the link or an earlier step of the same sign-in. */
+function readNext(param: string | null): string {
+  const next = param ?? sessionStorage.getItem(NEXT_KEY);
+  return next && /^\/(?![/\\])/.test(next) ? next : "/dashboard";
+}
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
+  const { user } = useAuth();
+  const [next] = useState(() => readNext(searchParams.get("next")));
+  const hasNext = next !== "/dashboard";
   const navigate = useNavigate();
   const { t } = useI18n();
   const [showEmailForm, setShowEmailForm] = useState(false);
@@ -21,12 +33,12 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [greetingIdx, setGreetingIdx] = useState(0);
 
-  // Redirect already-authenticated users to dashboard
+  // Signed in, now or already: continue to the page they came for
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) navigate("/dashboard", { replace: true });
-    });
-  }, [navigate]);
+    if (!user) return;
+    sessionStorage.removeItem(NEXT_KEY);
+    navigate(next, { replace: true });
+  }, [user, next, navigate]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -36,8 +48,9 @@ const Auth = () => {
   }, []);
 
   const handleGoogleSignIn = async () => {
+    if (hasNext) sessionStorage.setItem(NEXT_KEY, next);
     const { error } = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + "/dashboard",
+      redirect_uri: window.location.origin + (hasNext ? "/auth/callback" : "/dashboard"),
     });
     if (error) {
       toast.error("Google sign-in failed. Please try again.");
@@ -51,13 +64,12 @@ const Auth = () => {
     setLoading(true);
     try {
       if (isSignup) {
-        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: hasNext ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` : window.location.origin } });
         if (error) throw error;
         toast.success("Check your email to confirm your account.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        navigate("/dashboard");
       }
     } catch (err: any) {
       toast.error(err.message || "Authentication failed.");

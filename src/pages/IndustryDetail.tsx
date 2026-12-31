@@ -79,10 +79,10 @@ const IndustryDetail = () => {
             Get started in minutes. Your AAOs know your industry and are ready to start working today.
           </p>
           <Link
-            to="/auth?mode=signup"
+            to={ind.slug === "roofers" ? "/portal/roofing" : "/auth?mode=signup"}
             className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-8 py-3.5 font-medium hover:shadow-luxury transition-all"
           >
-            Start free <ArrowRight className="h-4 w-4" />
+            {ind.slug === "roofers" ? "Set up Ka'h for your company" : "Start free"} <ArrowRight className="h-4 w-4" />
           </Link>
         </section>
       </main>

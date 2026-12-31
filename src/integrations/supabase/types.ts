@@ -2424,6 +2424,66 @@ export type Database = {
           },
         ]
       }
+      operator_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          deployment_id: string
+          id: string
+          org_id: string
+          setup_fee_paid_at: string | null
+          status: string
+          stripe_checkout_session_id: string | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          tier: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          deployment_id: string
+          id?: string
+          org_id: string
+          setup_fee_paid_at?: string | null
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          tier: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          deployment_id?: string
+          id?: string
+          org_id?: string
+          setup_fee_paid_at?: string | null
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          tier?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operator_subscriptions_deployment_id_fkey"
+            columns: ["deployment_id"]
+            isOneToOne: true
+            referencedRelation: "operator_deployments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       operator_team_members: {
         Row: {
           created_at: string
@@ -2480,44 +2540,56 @@ export type Database = {
       }
       operator_test_runs: {
         Row: {
+          checks: NonNullable<Json>
           created_at: string
           deployment_id: string
           id: string
           notes: string | null
+          prompt_fingerprint: string | null
           ran_at: string | null
           scenario_id: string
           scenario_label: string
           score: number | null
+          source: string
           status: string
+          tool_calls: NonNullable<Json>
           transcript: string | null
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          checks?: NonNullable<Json>
           created_at?: string
           deployment_id: string
           id?: string
           notes?: string | null
+          prompt_fingerprint?: string | null
           ran_at?: string | null
           scenario_id: string
           scenario_label: string
           score?: number | null
+          source?: string
           status?: string
+          tool_calls?: NonNullable<Json>
           transcript?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          checks?: NonNullable<Json>
           created_at?: string
           deployment_id?: string
           id?: string
           notes?: string | null
+          prompt_fingerprint?: string | null
           ran_at?: string | null
           scenario_id?: string
           scenario_label?: string
           score?: number | null
+          source?: string
           status?: string
+          tool_calls?: NonNullable<Json>
           transcript?: string | null
           updated_at?: string
           user_id?: string

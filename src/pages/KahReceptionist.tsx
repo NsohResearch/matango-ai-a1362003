@@ -14,6 +14,7 @@ import OnboardingWizard from "@/components/operator/OnboardingWizard";
 import KPIDashboard from "@/components/operator/KPIDashboard";
 import GuidedOnboarding from "@/components/operator/GuidedOnboarding";
 import TestScenarios from "@/components/operator/TestScenarios";
+import ScenarioRunner from "@/components/operator/ScenarioRunner";
 import ServiceAreaEditor from "@/components/operator/ServiceAreaEditor";
 import HandoffCompliance from "@/components/operator/HandoffCompliance";
 import KPITargets from "@/components/operator/KPITargets";
@@ -52,6 +53,7 @@ export default function KahReceptionist() {
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={deployment.status === "live" ? "default" : "outline"}>{deployment.status}</Badge>
+          {ind.slug === "roofers" && deployment.status !== "live" && <Link to="/portal/roofing"><Button size="sm">Finish setup</Button></Link>}
           <Link to="/operators/kah/pricing"><Button variant="outline" size="sm">Plans</Button></Link>
           <Link to="/personas/kah"><Button variant="outline" size="sm">About Ka'h</Button></Link>
         </div>
@@ -120,7 +122,7 @@ export default function KahReceptionist() {
         <TabsContent value="tools" className="mt-4"><ToolRegistry deploymentId={deployment.id} /></TabsContent>
         <TabsContent value="voice" className="mt-4"><VoiceConfig deployment={deployment} onUpdate={update} /></TabsContent>
         <TabsContent value="handoff" className="mt-4"><HandoffCompliance deployment={deployment} onUpdate={update} /></TabsContent>
-        <TabsContent value="tests" className="mt-4"><TestScenarios deploymentId={deployment.id} /></TabsContent>
+        <TabsContent value="tests" className="mt-4">{ind.slug === "roofers" ? <ScenarioRunner deploymentId={deployment.id} /> : <TestScenarios deploymentId={deployment.id} />}</TabsContent>
         <TabsContent value="onboarding" className="mt-4"><OnboardingWizard deploymentId={deployment.id} progress={deployment.onboarding_progress} /></TabsContent>
         <TabsContent value="kpis" className="mt-4 space-y-6">
           <KPIDashboard deploymentId={deployment.id} />
