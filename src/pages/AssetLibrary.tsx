@@ -6,6 +6,7 @@ import { useState, useMemo, useCallback } from "react";
 import { resolveAssetUrl, getDownloadUrl } from "@/lib/storage";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import AssetUploadDialog from "@/components/assets/AssetUploadDialog";
 
 const AssetLibraryPage = () => {
   const { data: assets, isLoading } = useAssetLibrary();
@@ -21,9 +22,9 @@ const AssetLibraryPage = () => {
   const [resolvedUrls, setResolvedUrls] = useState<Record<string, string>>({});
 
   // Resolve storage paths to URLs on-demand
-  const resolveUrl = useCallback(async (id: string, url: string | null) => {
+  const resolveUrl = useCallback(async (id: string, url: string | null, type: string) => {
     if (!url || resolvedUrls[id]) return;
-    const resolved = await resolveAssetUrl(url, "content", true);
+    const resolved = await resolveAssetUrl(url, type === "video" ? "videos" : "content", true);
     if (resolved) {
       setResolvedUrls((prev) => ({ ...prev, [id]: resolved }));
     }
@@ -63,7 +64,7 @@ const AssetLibraryPage = () => {
     if (!asset.url) { toast.error("No file available for download"); return; }
     try {
       // If it's a full URL, download directly
-      if (asset.url.startsWith("http") || asset.url.startsWith("data:")) {
+      if (asset.url.startsWith("http") || asset.url.startsWith("data:") || asset.url.startsWith("/")) {
         const link = document.createElement("a");
         link.href = asset.url;
         link.download = `matango-${asset.type}-${asset.id.slice(0, 8)}`;
@@ -94,11 +95,11 @@ const AssetLibraryPage = () => {
   };
 
   // Get display URL for an asset
-  const getDisplayUrl = (asset: { id: string; url: string | null }) => {
+  const getDisplayUrl = (asset: { id: string; url: string | null; type: string }) => {
     if (resolvedUrls[asset.id]) return resolvedUrls[asset.id];
-    if (asset.url?.startsWith("http") || asset.url?.startsWith("data:")) return asset.url;
+    if (asset.url?.startsWith("http") || asset.url?.startsWith("data:") || asset.url?.startsWith("/")) return asset.url;
     // Trigger async resolve
-    if (asset.url) resolveUrl(asset.id, asset.url);
+    if (asset.url) resolveUrl(asset.id, asset.url, asset.type);
     return null;
   };
 
@@ -113,6 +114,7 @@ const AssetLibraryPage = () => {
             <p className="mt-1 text-muted-foreground">Manage your generated images, videos, and assets.</p>
           </div>
           <div className="flex items-center gap-2">
+            <AssetUploadDialog />
             <button onClick={() => setViewMode("grid")} className={`p-2 rounded-lg ${viewMode === "grid" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}><Grid className="h-4 w-4" /></button>
             <button onClick={() => setViewMode("list")} className={`p-2 rounded-lg ${viewMode === "list" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}><List className="h-4 w-4" /></button>
           </div>
@@ -210,7 +212,7 @@ const AssetLibraryPage = () => {
                           <button onClick={() => handleDownload(a)} className="p-1 rounded text-muted-foreground hover:text-foreground" title="Download">
                             <Download className="h-3 w-3" />
                           </button>
-                          <button onClick={() => handleDelete(a)} className="p-1 rounded text-muted-foreground hover:text-destructive" title="Delete">
+                          <button onClick={() => handleDelete(a)} className="p-1 rounded text-muted-foreground hover:text-destructive" aria-label={`Delete ${a.prompt || "asset"}`} title="Delete">
                             <Trash2 className="h-3 w-3" />
                           </button>
                         </div>
@@ -247,7 +249,7 @@ const AssetLibraryPage = () => {
                     <button onClick={() => handleDownload(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted" title="Download">
                       <Download className="h-3.5 w-3.5" />
                     </button>
-                    <button onClick={() => handleDelete(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
+                    <button onClick={() => handleDelete(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={`Delete ${a.prompt || "asset"}`} title="Delete">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
