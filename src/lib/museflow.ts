@@ -23,19 +23,27 @@ export interface MatangoScene {
   negative_prompt?: string;
 }
 
+export interface MuseFlowReferenceImage {
+  name: string;
+  dataUrl: string;
+}
+
 export interface MuseFlowRecipe {
   title: string;
   aspectRatio: MuseFlowAspectRatio;
   styleLock: string;
+  characterName?: string;
+  characterAliases?: string[];
   characterLock: string;
   setLock: string;
   negativePrompt: string;
+  referenceImage?: MuseFlowReferenceImage | null;
   scenes: MatangoScene[];
 }
 
 export interface MuseFlowNode {
   id: string;
-  type: "prompt" | "negativePrompt" | "references" | "generateImage" | "generateVideo" | "timeline";
+  type: "prompt" | "negativePrompt" | "imageInput" | "references" | "generateImage" | "generateVideo" | "timeline";
   x: number;
   y: number;
   data: Record<string, unknown>;
@@ -63,6 +71,8 @@ export interface MuseFlowFile {
       matango: {
         title: string;
         styleLock: string;
+        characterName: string;
+        characterAliases: string[];
         characterLock: string;
         setLock: string;
         negativePrompt: string;
@@ -135,10 +145,36 @@ function joinPrompt(...parts: Array<string | undefined>): string {
   return parts.map((part) => part?.trim()).filter(Boolean).join("\n\n");
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function canonicalizeMuseFlowCharacterName(text: string, characterName: string, aliases: string[] = []): string {
+  const canonicalName = characterName.trim();
+  if (!canonicalName) return text;
+  return aliases.reduce((value, alias) => {
+    const normalizedAlias = alias.trim();
+    if (!normalizedAlias || normalizedAlias.toLowerCase() === canonicalName.toLowerCase()) return value;
+    return value.replace(new RegExp(`\\b${escapeRegExp(normalizedAlias)}\\b`, "gi"), canonicalName);
+  }, text);
+}
+
+function normalizeSceneCharacterNames(scene: MatangoScene, recipe: MuseFlowRecipe): MatangoScene {
+  const characterName = recipe.characterName?.trim();
+  if (!characterName) return scene;
+  const normalized = { ...scene };
+  for (const field of ["visual_direction", "image_prompt", "video_prompt", "dialogue"] as const) {
+    const value = scene[field];
+    if (value) normalized[field] = canonicalizeMuseFlowCharacterName(value, characterName, recipe.characterAliases || []);
+  }
+  return normalized;
+}
+
 function sceneImagePrompt(scene: MatangoScene, recipe: MuseFlowRecipe): string {
   return joinPrompt(
     scene.image_prompt || scene.visual_direction || "Create a clear opening frame for this scene.",
     scene.camera_direction && `Camera: ${scene.camera_direction}`,
+    recipe.characterName?.trim() && `Main character: ${recipe.characterName.trim()}. Use this name consistently.`,
     recipe.characterLock,
     recipe.setLock,
     recipe.styleLock,
@@ -152,6 +188,7 @@ function sceneVideoPrompt(scene: MatangoScene, recipe: MuseFlowRecipe): string {
     scene.camera_direction && `Camera movement: ${scene.camera_direction}`,
     scene.text_overlay && `Editor note for later compositing, not generated speech: ${scene.text_overlay}`,
     scene.audio_direction || "Natural ambient sound; no generated speech.",
+    recipe.characterName?.trim() && `Main character: ${recipe.characterName.trim()}. Use this name consistently.`,
     recipe.characterLock,
     recipe.setLock,
     recipe.styleLock,
@@ -165,19 +202,22 @@ export function buildMuseFlowWorkflow(recipe: MuseFlowRecipe): MuseFlowFile {
   if (!recipe.scenes.length) throw new Error("Choose a script with at least one usable scene.");
   if (recipe.scenes.length > 100) throw new Error("MuseFlow handoffs are limited to 100 scenes.");
 
-  const nodes: MuseFlowNode[] = [{
-    id: "references-shared",
-    type: "references",
-    x: -280,
-    y: 40,
-    data: {},
-  }];
+  const referenceImage = recipe.referenceImage?.dataUrl ? recipe.referenceImage : null;
+  const nodes: MuseFlowNode[] = [];
   const edges: MuseFlowEdge[] = [];
+  if (referenceImage) {
+    nodes.push(
+      { id: "character-reference-input", type: "imageInput", x: -620, y: 40, data: { localDataUrl: referenceImage.dataUrl, name: referenceImage.name || "Character reference" } },
+      { id: "references-shared", type: "references", x: -280, y: 40, data: {} },
+    );
+    edges.push({ id: "character-reference-edge", source: "character-reference-input", sourcePort: "image", target: "references-shared", targetPort: "reference1" });
+  }
+  const scenes = recipe.scenes.map((scene) => normalizeSceneCharacterNames(scene, recipe));
   const videoIds: string[] = [];
   const durations: Record<string, number> = {};
   const voiceNotes: string[] = [];
 
-  recipe.scenes.forEach((scene, index) => {
+  scenes.forEach((scene, index) => {
     const number = scene.scene_number || index + 1;
     const column = index % 4;
     const row = Math.floor(index / 4);
@@ -206,8 +246,13 @@ export function buildMuseFlowWorkflow(recipe: MuseFlowRecipe): MuseFlowFile {
       { id: `${prefix}-edge-image-negative`, source: negativeId, sourcePort: "text", target: imageId, targetPort: "negative" },
       { id: `${prefix}-edge-video-prompt`, source: videoPromptId, sourcePort: "text", target: videoId, targetPort: "prompt" },
       { id: `${prefix}-edge-video-negative`, source: negativeId, sourcePort: "text", target: videoId, targetPort: "negative" },
-      { id: `${prefix}-edge-shared-reference`, source: "references-shared", sourcePort: "image", target: videoId, targetPort: "reference" },
     );
+    if (referenceImage) {
+      edges.push(
+        { id: `${prefix}-edge-image-shared-reference`, source: "references-shared", sourcePort: "image", target: imageId, targetPort: "reference" },
+        { id: `${prefix}-edge-video-shared-reference`, source: "references-shared", sourcePort: "image", target: videoId, targetPort: "reference" },
+      );
+    }
 
     videoIds.push(videoId);
     durations[videoId] = duration;
@@ -243,6 +288,8 @@ export function buildMuseFlowWorkflow(recipe: MuseFlowRecipe): MuseFlowFile {
         matango: {
           title: recipe.title.trim(),
           styleLock: recipe.styleLock,
+          characterName: recipe.characterName?.trim() || "",
+          characterAliases: (recipe.characterAliases || []).map((alias) => alias.trim()).filter(Boolean),
           characterLock: recipe.characterLock,
           setLock: recipe.setLock,
           negativePrompt: recipe.negativePrompt,
@@ -250,6 +297,13 @@ export function buildMuseFlowWorkflow(recipe: MuseFlowRecipe): MuseFlowFile {
       },
     },
   };
+}
+
+export function getMuseFlowReferenceImage(file: MuseFlowFile): MuseFlowReferenceImage | null {
+  const node = file.workflow.nodes.find((item) => item.id === "character-reference-input" && item.type === "imageInput");
+  const dataUrl = node?.data.localDataUrl;
+  if (typeof dataUrl !== "string" || !dataUrl) return null;
+  return { name: typeof node?.data.name === "string" ? node.data.name : "Character reference", dataUrl };
 }
 
 export function museFlowFileName(title: string): string {

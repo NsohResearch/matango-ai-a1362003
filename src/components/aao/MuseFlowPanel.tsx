@@ -25,6 +25,7 @@ import { useBrandBrains, useUserRoles, useVideoScripts } from "@/hooks/useData";
 import { canAccess } from "@/lib/rbac";
 import {
   buildMuseFlowWorkflow,
+  getMuseFlowReferenceImage,
   MUSEFLOW_INSTALL_URL,
   MUSE_AI_URL,
   museFlowAspectRatios,
@@ -34,6 +35,7 @@ import {
   type MuseFlowAspectRatio,
   type MuseFlowFile,
   type MuseFlowRecipe,
+  type MuseFlowReferenceImage,
   type MuseFlowReturnSummary,
 } from "@/lib/museflow";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -58,6 +60,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 
 const MAX_RETURN_FILE_BYTES = 250 * 1024 * 1024;
+const MAX_REFERENCE_FILE_BYTES = 12 * 1024 * 1024;
+const MAX_REFERENCE_DIMENSION = 1024;
 
 type WorkflowRow = Database["public"]["Tables"]["museflow_workflows"]["Row"];
 
@@ -75,6 +79,26 @@ function downloadBlob(blob: Blob, filename: string) {
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+async function prepareReferenceImage(file: File): Promise<MuseFlowReferenceImage> {
+  if (!file.type.startsWith("image/")) throw new Error("Choose a PNG, JPEG, or WebP image.");
+  if (file.size > MAX_REFERENCE_FILE_BYTES) throw new Error("Choose a reference image smaller than 12 MB.");
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_REFERENCE_DIMENSION / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("This browser could not prepare the reference image.");
+  }
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return { name: file.name, dataUrl: canvas.toDataURL("image/jpeg", 0.86) };
 }
 
 function workflowDefinition(row: WorkflowRow): MuseFlowFile {
@@ -110,7 +134,11 @@ export default function MuseFlowPanel() {
   const [title, setTitle] = useState("");
   const [aspectRatio, setAspectRatio] = useState<MuseFlowAspectRatio>("9:16");
   const [styleLock, setStyleLock] = useState("Cinematic, realistic commercial footage with consistent lighting and color.");
+  const [characterName, setCharacterName] = useState("");
+  const [characterAliases, setCharacterAliases] = useState("");
   const [characterLock, setCharacterLock] = useState("");
+  const [referenceImage, setReferenceImage] = useState<MuseFlowReferenceImage | null>(null);
+  const [referencePending, setReferencePending] = useState(false);
   const [setLock, setSetLock] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("blurry, low quality, distorted anatomy, extra fingers, warped objects, unreadable text, watermark");
   const [activeWorkflow, setActiveWorkflow] = useState<WorkflowRow | null>(null);
@@ -154,7 +182,18 @@ export default function MuseFlowPanel() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to save a workflow.");
-      const recipe: MuseFlowRecipe = { title, aspectRatio, styleLock, characterLock, setLock, negativePrompt, scenes };
+      const recipe: MuseFlowRecipe = {
+        title,
+        aspectRatio,
+        styleLock,
+        characterName,
+        characterAliases: characterAliases.split(",").map((alias) => alias.trim()).filter(Boolean),
+        characterLock,
+        setLock,
+        negativePrompt,
+        referenceImage,
+        scenes,
+      };
       const definition = buildMuseFlowWorkflow(recipe);
       const { data, error } = await supabase.from("museflow_workflows").insert({
         user_id: user.id,
@@ -255,7 +294,10 @@ export default function MuseFlowPanel() {
     setBrandId(workflow.brand_id || "");
     setAspectRatio(museFlowAspectRatios.includes(workflow.aspect_ratio as MuseFlowAspectRatio) ? workflow.aspect_ratio as MuseFlowAspectRatio : "9:16");
     setStyleLock(settings.styleLock);
+    setCharacterName(settings.characterName || "");
+    setCharacterAliases((settings.characterAliases || []).join(", "));
     setCharacterLock(settings.characterLock);
+    setReferenceImage(getMuseFlowReferenceImage(definition));
     setSetLock(settings.setLock);
     setNegativePrompt(settings.negativePrompt);
     setActiveWorkflow(workflow);
@@ -279,6 +321,21 @@ export default function MuseFlowPanel() {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
       fileInputRef.current.click();
+    }
+  };
+
+  const handleReferenceFile = async (file: File | undefined) => {
+    if (!file) return;
+    clearActive();
+    setReferencePending(true);
+    try {
+      const prepared = await prepareReferenceImage(file);
+      setReferenceImage(prepared);
+      setNotice({ type: "success", text: `${file.name} will be embedded as the shared character reference.` });
+    } catch (error) {
+      setNotice({ type: "error", text: error instanceof Error ? error.message : "The reference image could not be prepared." });
+    } finally {
+      setReferencePending(false);
     }
   };
 
@@ -332,7 +389,7 @@ export default function MuseFlowPanel() {
             <CardDescription>Turn a scene-ready script into connected MuseFlow image and video nodes.</CardDescription>
           </CardHeader>
           <CardContent>
-            <fieldset disabled={!canEdit || saveMutation.isPending} className="space-y-5 disabled:opacity-70">
+            <fieldset disabled={!canEdit || saveMutation.isPending || referencePending} className="space-y-5 disabled:opacity-70">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="museflow-script">Source script</Label>
@@ -372,6 +429,19 @@ export default function MuseFlowPanel() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
+                  <Label htmlFor="museflow-character-name">Main character name</Label>
+                  <Input id="museflow-character-name" value={characterName} onChange={(event) => { setCharacterName(event.target.value); clearActive(); }} placeholder="Dr. J" />
+                  <p className="text-xs text-muted-foreground">Use one canonical name for the same person in every scene.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="museflow-character-aliases">Replace other names <span className="font-normal text-muted-foreground">— optional</span></Label>
+                  <Input id="museflow-character-aliases" value={characterAliases} onChange={(event) => { setCharacterAliases(event.target.value); clearActive(); }} placeholder="Marcus, Dr J" />
+                  <p className="text-xs text-muted-foreground">Comma-separated aliases replaced with the main character name.</p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
                   <Label htmlFor="museflow-character">Character lock <span className="font-normal text-muted-foreground">— optional</span></Label>
                   <Textarea id="museflow-character" rows={3} value={characterLock} onChange={(event) => { setCharacterLock(event.target.value); clearActive(); }} placeholder="Appearance, clothing, and identifying details that must stay consistent" />
                 </div>
@@ -379,6 +449,26 @@ export default function MuseFlowPanel() {
                   <Label htmlFor="museflow-setting">Setting lock <span className="font-normal text-muted-foreground">— optional</span></Label>
                   <Textarea id="museflow-setting" rows={3} value={setLock} onChange={(event) => { setSetLock(event.target.value); clearActive(); }} placeholder="Location, fixed props, layout, and background details" />
                 </div>
+              </div>
+
+              <div className="space-y-3 rounded-lg border p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="museflow-reference">Character reference image</Label>
+                  <Badge variant="secondary">Recommended</Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">Upload one clear image of the person. Matango embeds it in the handoff and connects it to every image and video scene.</p>
+                <Input id="museflow-reference" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void handleReferenceFile(event.target.files?.[0])} />
+                {referencePending && <p className="text-sm text-muted-foreground">Preparing reference image…</p>}
+                {referenceImage && (
+                  <div className="flex items-center gap-3 rounded-md bg-muted/30 p-3">
+                    <img src={referenceImage.dataUrl} alt="Character reference preview" className="h-16 w-16 rounded-md object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{referenceImage.name}</p>
+                      <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => { setReferenceImage(null); clearActive(); }}>Remove reference</Button>
+                    </div>
+                  </div>
+                )}
+                {!referenceImage && (characterName.trim() || characterLock.trim()) && <p className="text-xs text-muted-foreground">Without a reference image, Muse.ai may not keep the same person visually consistent across scenes.</p>}
               </div>
 
               <div className="space-y-2">
@@ -419,7 +509,7 @@ export default function MuseFlowPanel() {
 
               <div className="flex flex-wrap justify-end gap-3 border-t pt-4">
                 {activeWorkflow && <Button type="button" variant="outline" onClick={() => downloadWorkflow(activeWorkflow)}><ArrowDownToLine className="mr-2 h-4 w-4" /> Download saved file</Button>}
-                <Button type="button" disabled={!title.trim() || !scriptId || scenes.length === 0} onClick={() => saveMutation.mutate()}>
+                <Button type="button" disabled={!title.trim() || !scriptId || scenes.length === 0 || referencePending} onClick={() => saveMutation.mutate()}>
                   {saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                   Save workflow
                 </Button>

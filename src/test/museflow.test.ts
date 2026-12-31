@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildMuseFlowWorkflow,
+  getMuseFlowReferenceImage,
   nearestMuseFlowDuration,
   parseMatangoScenes,
   summarizeMuseFlowReturn,
@@ -35,6 +36,7 @@ describe("MuseFlow workflow handoff", () => {
     expect(nodes.filter((node) => node.type === "generateVideo")).toHaveLength(1);
     expect(timeline?.data.clipOrder).toEqual(["scene-1-video"]);
     expect(timeline?.data.durations).toEqual({ "scene-1-video": 6 });
+    expect(nodes.some((node) => node.type === "references")).toBe(false);
     expect(edges).toContainEqual(expect.objectContaining({
       source: "scene-1-image",
       sourcePort: "image",
@@ -46,6 +48,33 @@ describe("MuseFlow workflow handoff", () => {
       target: "scene-1-video",
       targetPort: "prompt",
     }));
+  });
+
+  it("uses one canonical character name and replaces supplied aliases", () => {
+    const file = buildMuseFlowWorkflow({
+      ...recipe,
+      characterName: "Dr. J",
+      characterAliases: ["Marcus"],
+      scenes: [{ ...recipe.scenes[0], visual_direction: "Marcus examines the roof.", dialogue: "Marcus will call you." }],
+    });
+    const promptText = file.workflow.nodes.filter((node) => node.type === "prompt").map((node) => String(node.data.text)).join("\n");
+    expect(promptText).toContain("Main character: Dr. J");
+    expect(promptText).toContain("Dr. J examines the roof.");
+    expect(promptText).not.toContain("Marcus");
+    expect(file.workflow.notes[0]?.text).toContain("Dr. J will call you.");
+  });
+
+  it("embeds a character reference and connects it to every scene", () => {
+    const file = buildMuseFlowWorkflow({
+      ...recipe,
+      characterName: "Dr. J",
+      referenceImage: { name: "dr-j.png", dataUrl: "data:image/png;base64,AAAA" },
+    });
+    const reference = getMuseFlowReferenceImage(file);
+    expect(reference).toEqual({ name: "dr-j.png", dataUrl: "data:image/png;base64,AAAA" });
+    expect(file.workflow.edges).toContainEqual(expect.objectContaining({ source: "character-reference-input", target: "references-shared", targetPort: "reference1" }));
+    expect(file.workflow.edges).toContainEqual(expect.objectContaining({ source: "references-shared", target: "scene-1-image", targetPort: "reference" }));
+    expect(file.workflow.edges).toContainEqual(expect.objectContaining({ source: "references-shared", target: "scene-1-video", targetPort: "reference" }));
   });
 
   it("enables continuity after the first video scene", () => {
