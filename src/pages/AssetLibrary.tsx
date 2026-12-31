@@ -7,6 +7,7 @@ import { resolveAssetUrl, getDownloadUrl } from "@/lib/storage";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import AssetUploadDialog from "@/components/assets/AssetUploadDialog";
+import AssetVideoPreview from "@/components/assets/AssetVideoPreview";
 
 const AssetLibraryPage = () => {
   const { data: assets, isLoading } = useAssetLibrary();
@@ -115,8 +116,8 @@ const AssetLibraryPage = () => {
           </div>
           <div className="flex items-center gap-2">
             <AssetUploadDialog />
-            <button onClick={() => setViewMode("grid")} className={`p-2 rounded-lg ${viewMode === "grid" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}><Grid className="h-4 w-4" /></button>
-            <button onClick={() => setViewMode("list")} className={`p-2 rounded-lg ${viewMode === "list" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}><List className="h-4 w-4" /></button>
+            <button aria-label="Grid view" aria-pressed={viewMode === "grid"} onClick={() => setViewMode("grid")} className={`p-2 rounded-lg ${viewMode === "grid" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}><Grid className="h-4 w-4" /></button>
+            <button aria-label="List view" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")} className={`p-2 rounded-lg ${viewMode === "list" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}><List className="h-4 w-4" /></button>
           </div>
         </div>
 
@@ -184,12 +185,15 @@ const AssetLibraryPage = () => {
                 const displayUrl = getDisplayUrl(a);
                 return (
                   <div key={a.id} className="glass-card rounded-xl overflow-hidden group">
-                    <div className="aspect-square bg-muted flex items-center justify-center">
+                    <div className={`${a.type === "video" ? "aspect-video" : "aspect-square"} bg-muted flex items-center justify-center`}>
                       {displayUrl ? (
-                        a.type === "video" ? <Film className="h-8 w-8 text-muted-foreground" /> :
-                        <img src={displayUrl} alt="" className="w-full h-full object-cover" />
+                        a.type === "video" ? (
+                          <AssetVideoPreview src={displayUrl} title={a.prompt || "Untitled video"} className="h-full w-full" />
+                        ) : (
+                          <img src={displayUrl} alt="" className="w-full h-full object-cover" />
+                        )
                       ) : (
-                        <Image className="h-8 w-8 text-muted-foreground" />
+                        a.type === "video" ? <Film className="h-8 w-8 text-muted-foreground" /> : <Image className="h-8 w-8 text-muted-foreground" />
                       )}
                     </div>
                     <div className="p-3">
@@ -224,38 +228,49 @@ const AssetLibraryPage = () => {
             </div>
           ) : (
             <div className="space-y-2">
-              {filtered.map((a) => (
-                <div key={a.id} className="glass-card rounded-xl p-3 flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                    {a.type === "image" ? <Image className="h-4 w-4 text-muted-foreground" /> : <Film className="h-4 w-4 text-muted-foreground" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate">{a.prompt || "No prompt"}</p>
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">{a.type} • v{a.version || 1} • {a.model || "default"}</p>
-                      {a.tags && a.tags.length > 0 && (
-                        <div className="flex gap-1">
-                          {a.tags.slice(0, 3).map((tag: string) => (
-                            <Badge key={tag} variant="outline" className="text-[9px] px-1.5 py-0 h-4">{tag}</Badge>
-                          ))}
-                        </div>
-                      )}
+              {filtered.map((a) => {
+                const displayUrl = getDisplayUrl(a);
+                return (
+                  <div key={a.id} className="glass-card rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-4">
+                    {a.type === "video" && displayUrl ? (
+                      <AssetVideoPreview
+                        src={displayUrl}
+                        title={a.prompt || "Untitled video"}
+                        className="aspect-video w-full shrink-0 rounded-lg sm:w-48"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                        {a.type === "image" ? <Image className="h-4 w-4 text-muted-foreground" /> : <Film className="h-4 w-4 text-muted-foreground" />}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm truncate">{a.prompt || "No prompt"}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs text-muted-foreground">{a.type} • v{a.version || 1} • {a.model || "default"}</p>
+                        {a.tags && a.tags.length > 0 && (
+                          <div className="flex gap-1">
+                            {a.tags.slice(0, 3).map((tag: string) => (
+                              <Badge key={tag} variant="outline" className="text-[9px] px-1.5 py-0 h-4">{tag}</Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleSendToScheduler(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" title="Send to Scheduler">
+                        <Send className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={() => handleDownload(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted" title="Download">
+                        <Download className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={() => handleDelete(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={`Delete ${a.prompt || "asset"}`} title="Delete">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <span className="text-xs text-muted-foreground sm:ml-auto">{new Date(a.created_at).toLocaleDateString()}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => handleSendToScheduler(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" title="Send to Scheduler">
-                      <Send className="h-3.5 w-3.5" />
-                    </button>
-                    <button onClick={() => handleDownload(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted" title="Download">
-                      <Download className="h-3.5 w-3.5" />
-                    </button>
-                    <button onClick={() => handleDelete(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={`Delete ${a.prompt || "asset"}`} title="Delete">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleDateString()}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )
         ) : (
