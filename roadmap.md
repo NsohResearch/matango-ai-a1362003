@@ -61,5 +61,5 @@
 ## Campaign leads to HubSpot
 
 - [x] Campaign sign-up form, per-campaign qualification rules, lead list and a queue of qualified leads; checked as visitor and owner.
-- [ ] Each user connects their own HubSpot (Dr. J's choice) and qualified leads are added to their contacts.
+- [ ] Each user connects their own HubSpot (Dr. J's choice) and qualified leads are added to their contacts: waits on Dr. J, who declined the HubSpot check on January 1, 2027, so whether HubSpot allows adding contacts is unknown. Do not offer that check again unprompted.
 - [ ] Check a real delivery to HubSpot.
