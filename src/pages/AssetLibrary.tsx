@@ -301,7 +301,7 @@ const AssetLibraryPage = () => {
           <div className="glass-card rounded-xl p-12 text-center">
             <Library className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <h3 className="font-display text-lg font-semibold mb-2">{assets?.length ? "Nothing matches these filters" : "Nothing here yet"}</h3>
-            <p className="text-sm text-muted-foreground">{assets?.length ? "Choose All to see everything in your library." : "Finished videos from AAOCrew and Video Studio appear here. You can also upload your own."}</p>
+            <p className="text-sm text-muted-foreground">{assets?.length ? "Choose All to see everything in your library." : "Finished videos from AAOCrew and Content Studio appear here. You can also upload your own."}</p>
           </div>
         )}
       </div>

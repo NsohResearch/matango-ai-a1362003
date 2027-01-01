@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 const quickLinks = [
   { to: "/brand-brain", icon: Brain, label: "Brand Brain", desc: "Define your brand memory" },
   { to: "/influencer-studio", icon: Users, label: "Influencer Studio", desc: "Create AI influencers" },
-  { to: "/video-studio", icon: Video, label: "Video Studio", desc: "Generate videos" },
+  { to: "/video-studio", icon: Video, label: "Content Studio", desc: "Generate videos" },
   { to: "/campaign-factory", icon: Megaphone, label: "Campaign Factory", desc: "Launch campaigns" },
   { to: "/schedule", icon: Calendar, label: "Scheduler", desc: "Schedule & publish" },
   { to: "/analytics-hub", icon: BarChart3, label: "Analytics", desc: "Track performance" },

@@ -391,7 +391,7 @@ const VideoScriptsPage = () => {
                       <div className="flex gap-2 mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button onClick={() => navigate(`/video-studio?scriptId=${s.id}`)}
                           className="flex-1 px-3 py-2 rounded-lg bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 flex items-center justify-center gap-1">
-                          <Play className="h-3 w-3" /> Send to Video Studio
+                          <Play className="h-3 w-3" /> Send to Content Studio
                         </button>
                       </div>
                     </>

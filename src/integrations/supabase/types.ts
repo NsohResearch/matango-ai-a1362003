@@ -550,6 +550,7 @@ export type Database = {
           key_outcomes: Json | null
           org_id: string | null
           product_name: string | null
+          repurposing_voice_samples: string
           status: string
           tagline: string | null
           updated_at: string
@@ -572,6 +573,7 @@ export type Database = {
           key_outcomes?: Json | null
           org_id?: string | null
           product_name?: string | null
+          repurposing_voice_samples?: string
           status?: string
           tagline?: string | null
           updated_at?: string
@@ -593,6 +595,7 @@ export type Database = {
           key_outcomes?: Json | null
           org_id?: string | null
           product_name?: string | null
+          repurposing_voice_samples?: string
           status?: string
           tagline?: string | null
           updated_at?: string
@@ -817,6 +820,202 @@ export type Database = {
             columns: ["influencer_id"]
             isOneToOne: false
             referencedRelation: "influencers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      content_ai_controls: {
+        Row: {
+          pause_reason: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          pause_reason?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          pause_reason?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      content_audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          resource_id: string | null
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          resource_id?: string | null
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          resource_id?: string | null
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      content_operations: {
+        Row: {
+          action: string
+          attempts: number
+          campaign_id: string | null
+          created_at: string
+          credits: number
+          error: string | null
+          id: string
+          item_key: string
+          lease_until: string
+          paid_calls: number
+          project_id: string | null
+          refunded: boolean
+          result: Json | null
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          attempts?: number
+          campaign_id?: string | null
+          created_at?: string
+          credits: number
+          error?: string | null
+          id: string
+          item_key: string
+          lease_until?: string
+          paid_calls?: number
+          project_id?: string | null
+          refunded?: boolean
+          result?: Json | null
+          status?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          attempts?: number
+          campaign_id?: string | null
+          created_at?: string
+          credits?: number
+          error?: string | null
+          id?: string
+          item_key?: string
+          lease_until?: string
+          paid_calls?: number
+          project_id?: string | null
+          refunded?: boolean
+          result?: Json | null
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_operations_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "unified_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_operations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "content_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      content_projects: {
+        Row: {
+          brand_id: string | null
+          created_at: string
+          duration: number
+          embedding: number[] | null
+          id: string
+          outputs: NonNullable<Json>
+          pause_reason: string | null
+          recording_tracks: NonNullable<Json>
+          source_asset_id: string | null
+          source_path: string
+          tenant_id: string
+          title: string
+          transcript: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand_id?: string | null
+          created_at?: string
+          duration: number
+          embedding?: number[] | null
+          id?: string
+          outputs?: NonNullable<Json>
+          pause_reason?: string | null
+          recording_tracks?: NonNullable<Json>
+          source_asset_id?: string | null
+          source_path: string
+          tenant_id: string
+          title: string
+          transcript?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brand_id?: string | null
+          created_at?: string
+          duration?: number
+          embedding?: number[] | null
+          id?: string
+          outputs?: NonNullable<Json>
+          pause_reason?: string | null
+          recording_tracks?: NonNullable<Json>
+          source_asset_id?: string | null
+          source_path?: string
+          tenant_id?: string
+          title?: string
+          transcript?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_projects_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "business_dna"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_projects_source_asset_id_fkey"
+            columns: ["source_asset_id"]
+            isOneToOne: false
+            referencedRelation: "asset_library"
             referencedColumns: ["id"]
           },
         ]
@@ -3785,6 +3984,7 @@ export type Database = {
           clicks: number | null
           conversions: number | null
           created_at: string
+          demand_config: NonNullable<Json>
           id: string
           impressions: number | null
           leads_count: number | null
@@ -3803,6 +4003,7 @@ export type Database = {
           clicks?: number | null
           conversions?: number | null
           created_at?: string
+          demand_config?: NonNullable<Json>
           id?: string
           impressions?: number | null
           leads_count?: number | null
@@ -3820,6 +4021,7 @@ export type Database = {
           clicks?: number | null
           conversions?: number | null
           created_at?: string
+          demand_config?: NonNullable<Json>
           id?: string
           impressions?: number | null
           leads_count?: number | null
@@ -4661,6 +4863,10 @@ export type Database = {
         }
         Returns: Json
       }
+      fail_content_operation: {
+        Args: { p_id: string; p_message: string; p_unknown?: boolean }
+        Returns: undefined
+      }
       fail_video_job: {
         Args: { p_error: string; p_job: string }
         Returns: boolean
@@ -4702,6 +4908,26 @@ export type Database = {
           p_timezone?: string
         }
         Returns: string[]
+      }
+      search_content_projects: {
+        Args: { p_user: string; p_vector: number[] }
+        Returns: {
+          id: string
+          similarity: number
+          title: string
+        }[]
+      }
+      start_content_operation: {
+        Args: {
+          p_action: string
+          p_campaign: string
+          p_credits: number
+          p_id: string
+          p_item: string
+          p_project: string
+          p_user: string
+        }
+        Returns: Json
       }
       start_video_job: {
         Args: {

@@ -1,0 +1,1 @@
+GRANT DELETE ON public.content_audit_logs TO service_role;

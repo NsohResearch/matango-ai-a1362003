@@ -25,7 +25,7 @@ export { AdminTenantsPage as AdminTenants, AdminBillingPage as AdminBilling, Adm
 
 // Onboarding Underway pages with proper gating, explanations, and alternatives
 export const VideoStudioPro = () => (
-  <ComingSoonPage title="Video Studio Pro" description="Advanced video creation with professional editing tools, lip-sync, and multi-scene composition." icon={Video} tier="Agency" alternatives={[{ label: "Use Video Studio", to: "/video-studio" }]} />
+  <ComingSoonPage title="Content Studio Pro" description="Advanced video creation with professional editing tools, lip-sync, and multi-scene composition." icon={Video} tier="Agency" alternatives={[{ label: "Use Content Studio", to: "/video-studio" }]} />
 );
 export const Campaigns = () => (
   <ComingSoonPage title="Campaign Manager" description="View and manage all your active campaigns with unified metrics." icon={Megaphone} tier="Creator" alternatives={[{ label: "Create in Campaign Factory", to: "/campaign-factory" }]} />
@@ -63,7 +63,7 @@ export { default as AAOStudioPage } from "@/pages/AAOStudioPage";
 export { default as AIProvidersPage } from "@/pages/AIProvidersPage";
 export { default as UsageAnalyticsPage } from "@/pages/UsageAnalyticsPage";
 export const StoryStudio = () => (
-  <ComingSoonPage title="Story Studio" description="Create multi-scene narratives and visual stories with AI-generated imagery and consistent characters." icon={BookOpen} tier="Agency" alternatives={[{ label: "Video Scripts", to: "/video-scripts" }, { label: "Video Studio", to: "/video-studio" }]} />
+  <ComingSoonPage title="Story Studio" description="Create multi-scene narratives and visual stories with AI-generated imagery and consistent characters." icon={BookOpen} tier="Agency" alternatives={[{ label: "Video Scripts", to: "/video-scripts" }, { label: "Content Studio", to: "/video-studio" }]} />
 );
 export const BulkCreate = () => (
   <ComingSoonPage title="Bulk Create" description="Generate content at scale with batch processing for images, videos, and copy across all your campaigns." icon={Upload} tier="Agency" alternatives={[{ label: "Asset Library", to: "/asset-library" }, { label: "Campaign Factory", to: "/campaign-factory" }]} />

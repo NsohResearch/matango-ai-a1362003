@@ -24,14 +24,14 @@ const CREDIT_PACKS = [
 const planFeatures: Record<string, { features: string[]; limits: string[] }> = {
   free: {
     features: ["1 Brand Brain", "5 AI generations/day", "Starter templates", "Ka'h Chat assistant", "Community support"],
-    limits: ["No Video Studio", "No AAO automation", "Matango branding"],
+    limits: ["No Content Studio", "No AAO automation", "Matango branding"],
   },
   basic: {
-    features: ["3 Brand Brains", "100 AI generations/day", "Video Studio", "Campaign Factory", "Scheduler", "All templates", "Priority support", "Remove branding"],
+    features: ["3 Brand Brains", "100 AI generations/day", "Content Studio", "Campaign Factory", "Scheduler", "All templates", "Priority support", "Remove branding"],
     limits: ["No white label", "No team features"],
   },
   agency: {
-    features: ["Unlimited brands", "Unlimited generations", "Video Studio Pro", "White label", "Team collaboration", "API access", "Dedicated support"],
+    features: ["Unlimited brands", "Unlimited generations", "Content Studio Pro", "White label", "Team collaboration", "API access", "Dedicated support"],
     limits: [],
   },
   enterprise: {

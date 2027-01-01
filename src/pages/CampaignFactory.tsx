@@ -6,6 +6,7 @@ import { useCampaigns, useCreateCampaign, useBrandBrains } from "@/hooks/useData
 import { aaoExecute } from "@/lib/edge-functions";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import CampaignDemand from "@/components/content/CampaignDemand";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
@@ -21,7 +22,8 @@ const CampaignFactoryPage = () => {
   const { data: brands } = useBrandBrains();
   const create = useCreateCampaign();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const campaignView = searchParams.get("campaignView") || "campaigns";
   const brandId = searchParams.get("brandId");
   const [showCreate, setShowCreate] = useState(false);
   const [generatingAssets, setGeneratingAssets] = useState<string | null>(null);
@@ -51,7 +53,8 @@ const CampaignFactoryPage = () => {
   const handleGenerateAssets = async (campaignId: string, campaignName: string, angle?: string | null, targetIcp?: string | null) => {
     setGeneratingAssets(campaignId);
     try {
-      const brand = brands?.find((b) => b.id === form.brand_id);
+      const campaign = campaigns?.find((c) => c.id === campaignId);
+      const brand = brands?.find((b) => b.id === campaign?.brand_id);
       await aaoExecute("campaign", 
         `Generate multi-channel campaign assets for "${campaignName}".
 Angle: ${angle || "General awareness"}
@@ -93,6 +96,10 @@ Generate at least 6 assets across platforms.`,
           </div>
         </div>
 
+        <nav aria-label="Campaign workspaces" className="flex flex-wrap gap-2 mb-6">
+          {[{id:"campaigns",label:"Campaigns"},{id:"demand",label:"Demand Generation"},{id:"operations",label:"Marketing Operations"}].map(tab => <button key={tab.id} aria-current={campaignView===tab.id ? "page" : undefined} onClick={() => setSearchParams(prev => { const p=new URLSearchParams(prev); p.set("campaignView",tab.id); return p; })} className="rounded-lg border border-border px-4 py-2 text-sm font-medium aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground">{tab.label}</button>)}
+        </nav>
+        {campaignView !== "campaigns" ? <CampaignDemand operations={campaignView === "operations"} /> : <>
         {/* Recent Campaigns for Reuse */}
         {!showCreate && recentCampaigns.length > 0 && (
           <div className="mb-6">
@@ -203,6 +210,7 @@ Generate at least 6 assets across platforms.`,
             <button onClick={() => setShowCreate(true)} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">Create First Campaign</button>
           </div>
         )}
+        </>}
       </div>
     </DashboardLayout>
   );

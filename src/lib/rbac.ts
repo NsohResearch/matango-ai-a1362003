@@ -23,7 +23,7 @@ export const SYSTEM_STEP_VISIBILITY: Record<number, NavVisibility> = {
   1: { minRole: "user" },       // Influencer Studio
   2: { minRole: "user" },       // Campaign Blueprint
   3: { minRole: "user" },       // Campaign Factory
-  4: { minRole: "user" },       // Video Studio
+  4: { minRole: "user" },       // Content Studio
   5: { minRole: "user" },       // Asset Library
   6: { minRole: "user" },       // AAO & Automation
   7: { minRole: "user" },       // Publish & Schedule

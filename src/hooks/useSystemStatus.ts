@@ -1,3 +1,5 @@
+import { useContentProjects } from "./useContentStudio";
+import { hasStudioContent } from "../../supabase/functions/_shared/contentPlan";
 import { useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { useBrandBrains, useCampaigns, useInfluencers, useVideoJobs, useAssetLibrary, useScheduledPosts } from "./useData";
@@ -13,6 +15,7 @@ export function useSystemStatus() {
   const { data: campaigns } = useCampaigns();
   const { data: influencers } = useInfluencers();
   const { data: videoJobs } = useVideoJobs();
+  const { data: contentProjects } = useContentProjects();
   const { data: assets } = useAssetLibrary();
   const { data: posts } = useScheduledPosts();
 
@@ -27,7 +30,7 @@ export function useSystemStatus() {
       /* 1 Influencer Studio */ (influencers?.length ?? 0) > 0,
       /* 2 Campaign Blueprint*/ (campaigns?.length ?? 0) > 0,
       /* 3 Campaign Factory  */ (campaigns?.length ?? 0) > 0 && (influencers?.length ?? 0) > 0,
-      /* 4 Video Studio      */ (videoJobs?.length ?? 0) > 0,
+      /* 4 Content Studio      */ hasStudioContent(videoJobs?.length ?? 0, contentProjects?.count ?? 0),
       /* 5 Asset Gallery     */ (assets?.length ?? 0) > 0,
       /* 6 AAO & Automation  */ (brands?.length ?? 0) > 0 && (campaigns?.length ?? 0) > 0,
       /* 7 Publish & Schedule*/ (posts?.length ?? 0) > 0,
@@ -54,7 +57,7 @@ export function useSystemStatus() {
     }
 
     return map;
-  }, [brands, campaigns, influencers, videoJobs, assets, posts, currentStepId]);
+  }, [brands, campaigns, influencers, videoJobs, contentProjects?.count, assets, posts, currentStepId]);
 
   // Find next incomplete step that is unlocked
   const nextStepId = useMemo(() => {

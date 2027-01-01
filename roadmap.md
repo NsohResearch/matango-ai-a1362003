@@ -42,3 +42,18 @@
 - [x] Identify GigBridge, Inc. and use support@matango.ai for privacy, deletion, and legal requests; checked both updated pages on desktop and mobile.
 - [x] Dr. J approved policy wording and supplied the GigBridge mailing address on January 1, 2027.
 - [x] Check approved policy pages and address on desktop and mobile.
+
+## Content Studio expansion
+
+- [x] Rename Video Studio to Content Studio in The System and visible app references; preserve existing video tools and links.
+- [x] Check the renamed studio on desktop and phone.
+- [x] Repurposing: private source videos, native transcription, clip suggestions and batch branded MP4 exports with sound, multi-modal blog/HTML exports, social drafts, saved brand voice examples, and meaning-based search.
+- [x] Recording Studio: one-device 720p master, camera/microphone/screen tracks, live scene changes, private saved tracks, and repurposing handoff.
+- [x] Campaign demand generation and marketing operations: saved audience/offer/stage/goals, source selection, nurture/social kit, tracking links, draft review, readiness and recorded metrics.
+
+- [x] Recording scope confirmed: one device for now; no remote guest rooms in this release.
+
+- [x] Check real AI content kits, native transcription and semantic search; check MP4/AAC exports, blog downloads, recording/scene changes, persisted tracks, phone widths, and access/credit guards.
+- [x] Remove test-only studio files and rows and deploy final service changes.
+- [x] Save verified work.
+- [ ] Confirm the provisional new AI-action credit prices: waits on Dr. J’s price approval.

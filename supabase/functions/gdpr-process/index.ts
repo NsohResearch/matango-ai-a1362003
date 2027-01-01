@@ -50,13 +50,25 @@ serve(async (req) => {
         "profiles", "business_dna", "influencers", "unified_campaigns", "campaign_assets",
         "scheduled_posts", "social_posts", "video_scripts", "video_jobs", "analytics_data", "analytics_events",
         "leads", "notifications", "social_connections", "asset_library", "aao_activity_log",
-        "kah_messages", "ab_tests", "usage_events",
+        "kah_messages", "ab_tests", "usage_events", "content_projects", "content_operations", "content_ai_controls", "content_audit_logs",
       ];
 
       const exportData: Record<string, unknown[]> = {};
       for (const table of tables) {
-        const { data } = await supabase.from(table).select("*").eq("user_id", user.id);
-        if (data && data.length > 0) exportData[table] = data;
+        if (table.startsWith("content_")) {
+          const rows: unknown[] = [];
+          for (let offset = 0;;) {
+            const result = await supabase.from(table).select("*").eq("user_id", user.id).order(table === "content_ai_controls" ? "user_id" : "id").range(offset, offset + 999);
+            if (result.error) throw result.error;
+            if (!result.data?.length) break;
+            rows.push(...result.data);
+            offset += result.data.length;
+          }
+          if (rows.length) exportData[table] = rows;
+        } else {
+          const { data } = await supabase.from(table).select("*").eq("user_id", user.id);
+          if (data && data.length > 0) exportData[table] = data;
+        }
       }
 
       // Update request status
@@ -92,6 +104,7 @@ serve(async (req) => {
       // Delete user data from all tables (cascade will handle related data)
       const targetUserId = request.user_id;
       const deleteTables = [
+        "content_operations", "content_projects", "content_ai_controls", "content_audit_logs",
         "usage_events", "analytics_events", "analytics_data", "kah_messages",
         "notifications", "aao_activity_log", "scheduled_posts", "campaign_assets",
         "video_jobs", "video_scripts", "leads", "social_connections",
@@ -99,9 +112,18 @@ serve(async (req) => {
       ];
 
       for (const table of deleteTables) {
-        await supabase.from(table).delete().eq("user_id", targetUserId);
+        const erased = await supabase.from(table).delete().eq("user_id", targetUserId);
+        if (table.startsWith("content_") && erased.error) throw erased.error;
       }
 
+      // Private studio source recordings and separate tracks must be erased too.
+      for (;;) {
+        const studioFiles = await supabase.storage.from("content-studio").list(targetUserId, { limit: 1000 });
+        if (studioFiles.error) throw studioFiles.error;
+        if (!studioFiles.data?.length) break;
+        const erased = await supabase.storage.from("content-studio").remove(studioFiles.data.map((f: { name: string }) => `${targetUserId}/${f.name}`));
+        if (erased.error) throw erased.error;
+      }
       // Mark completed
       await supabase.from("gdpr_requests").update({
         status: "completed",

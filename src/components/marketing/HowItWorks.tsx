@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 
 const steps = [
   { num: "01", title: "Build Your Brand Brain", desc: "Define audience, voice, offer, and proof." },
-  { num: "02", title: "Launch with Operators", desc: "Use Campaign Factory, Video Studio, and Scheduler to deploy across channels." },
+  { num: "02", title: "Launch with Operators", desc: "Use Campaign Factory, Content Studio, and Scheduler to deploy across channels." },
   { num: "03", title: "Learn & Scale", desc: "Analytics refine messaging and increase performance over time." },
 ];
 

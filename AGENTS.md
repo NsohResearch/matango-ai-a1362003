@@ -13,3 +13,6 @@
 - Instagram and Facebook Pages use separate sign-in configurations in one Meta app (Instagram through Unified Login), because Meta offers Instagram login only to a configuration without Pages; permissions come from the configuration, never a scope list.
 - Channel requests live only in `supabase/functions/_shared/channels.ts`; channel keys are encrypted in `social_connection_tokens`, readable only by services, because browser-readable keys would let anyone post as the customer.
 - A post is claimed once before publishing, and an unclear answer is reported as unconfirmed instead of retried, because a retry could post twice.
+
+- Content Studio keeps source recordings in the private `content-studio` bucket and all new project/processing rows owner-scoped to a personal workspace (`tenant_id = user_id`); never infer shared organization access, because this release records on one device and does not implement guest rooms or shared studio workspaces.
+- Content Studio AI actions run through the authenticated `content-studio` service and a single-flight, credit-charged processing record; browser media edits use Mediabunny with registered MP3/AAC encoders and save only user-selected outputs to Asset Library, because long media work must not be replayed or lose audio silently.

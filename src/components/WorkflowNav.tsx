@@ -13,7 +13,7 @@ const defaultSteps: Omit<WorkflowStep, "status">[] = [
   { path: "/brand-brain", label: "Brand Brain", icon: Brain },
   { path: "/influencer-studio", label: "Influencers", icon: Users },
   { path: "/video-scripts", label: "Scripts", icon: FileText },
-  { path: "/video-studio", label: "Video Studio", icon: Video },
+  { path: "/video-studio", label: "Content Studio", icon: Video },
   { path: "/aao-studio", label: "AAO Studio", icon: Rocket },
   { path: "/campaign-factory", label: "Campaigns", icon: Megaphone },
   { path: "/schedule", label: "Publish", icon: Calendar },

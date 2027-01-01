@@ -1,0 +1,1 @@
+ALTER TABLE public.business_dna ADD COLUMN repurposing_voice_samples text NOT NULL DEFAULT '' CHECK(length(repurposing_voice_samples)<=12000);

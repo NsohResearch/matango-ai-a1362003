@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, FileText, Film, Image, Loader2, Mic, RotateCcw, Sparkles, Video } from "lucide-react";
+import RepurposingStudio from "@/components/content/RepurposingStudio";
+import ProcessingHistory from "@/components/content/ProcessingHistory";
+import RecordingStudio from "@/components/content/RecordingStudio";
 import DashboardLayout from "@/components/DashboardLayout";
 import StepTransition from "@/components/system/StepTransition";
 import AudioToVideo from "@/components/video/AudioToVideo";
@@ -31,6 +34,7 @@ const VideoStudioPage = () => {
   const scriptId = params.get("scriptId") ?? "";
   const influencerId = params.get("influencerId") ?? "";
   const view = params.get("view") ?? (scriptId ? "text-to-video" : "home");
+  const expansion = view === "repurposing" || view === "recording" || view === "history";
   const tool = TOOLS.find((t) => t.id === view);
 
   const open = (next: string, extra: Record<string, string | null> = {}) => setParams((prev) => {
@@ -45,13 +49,16 @@ const VideoStudioPage = () => {
   return (
     <DashboardLayout>
       <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
-        {!tool ? (
+        <nav aria-label="Content Studio sections" className="flex flex-wrap gap-2 mb-6">
+          {[{id:"home",label:"Create videos"},{id:"repurposing",label:"Repurposing"},{id:"recording",label:"Recording Studio"},{id:"history",label:"Processing history"}].map(section => <button key={section.id} onClick={() => open(section.id, { project: null })} aria-current={(section.id === view || (section.id === "home" && !!tool)) ? "page" : undefined} className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground">{section.label}</button>)}
+        </nav>
+        {expansion ? (view === "repurposing" ? <RepurposingStudio /> : view === "history" ? <ProcessingHistory /> : <RecordingStudio />) : !tool ? (
           <>
             <div className="relative rounded-2xl overflow-hidden mb-8">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-primary/5 to-accent/10" />
               <div className="relative px-4 sm:px-8 py-12 lg:py-16 text-center">
-                <h1 className="font-display text-3xl lg:text-4xl font-bold mb-3">Describe your ideas and generate stunning videos.</h1>
-                <p className="text-muted-foreground text-sm lg:text-base mb-8 max-w-xl mx-auto">Start with a sentence, a picture or a recording. Preview it for a few credits, then render the final.</p>
+                <h1 className="font-display text-3xl lg:text-4xl font-bold mb-3">Content Studio</h1>
+                <p className="text-muted-foreground text-sm lg:text-base mb-8 max-w-xl mx-auto">Create videos from ideas, pictures, and audio. Review finished content in Asset Library, then send approved content to Publish & Schedule.</p>
                 <form onSubmit={(e) => { e.preventDefault(); open("text-to-video"); }} className="max-w-2xl mx-auto flex items-center gap-2 bg-card border border-border rounded-xl pl-4 pr-2 py-2 shadow-lg">
                   <Sparkles className="h-5 w-5 text-muted-foreground shrink-0" />
                   <input value={idea} onChange={(e) => setIdea(e.target.value)} maxLength={2000} aria-label="Describe your video" placeholder="Describe your video..." className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none py-2" />
@@ -87,7 +94,7 @@ const VideoStudioPage = () => {
         ) : (
           <>
             <div className="flex items-center gap-3 mb-6">
-              <button aria-label="Back to Video Studio" onClick={() => open("home")} className="p-2 rounded-lg hover:bg-secondary transition-colors"><ArrowLeft className="h-5 w-5 text-muted-foreground" /></button>
+              <button aria-label="Back to Content Studio" onClick={() => open("home")} className="p-2 rounded-lg hover:bg-secondary transition-colors"><ArrowLeft className="h-5 w-5 text-muted-foreground" /></button>
               <tool.icon className="h-6 w-6 text-primary" />
               <h1 className="font-display text-2xl font-bold">{tool.label}</h1>
             </div>
@@ -110,7 +117,7 @@ const VideoStudioPage = () => {
             )}
           </>
         )}
-        <StepTransition stepId={3} />
+        <StepTransition stepId={4} />
       </div>
     </DashboardLayout>
   );

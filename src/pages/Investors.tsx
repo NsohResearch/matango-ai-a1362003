@@ -36,7 +36,7 @@ const Investors = () => (
             Matango.ai introduces AI-Amplified Operators (AAOs).
           </p>
           <p className="text-cream-100/70 mb-4">
-            Brand Brain + Operators + Campaign Factory + Video Studio + Scheduler.
+            Brand Brain + Operators + Campaign Factory + Content Studio + Scheduler.
           </p>
           <p className="text-cream-100/70 mb-2">A unified execution engine.</p>
           <p className="text-gold-400 font-medium">Not prompt-based automation. Operator-based workflow orchestration.</p>

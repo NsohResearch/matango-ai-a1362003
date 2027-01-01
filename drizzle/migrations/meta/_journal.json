@@ -43,6 +43,34 @@
       "when": 1798765096504,
       "tag": "0005_retire_open_publishing_schedules",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798799430355,
+      "tag": "0006_content_studio_expansion",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798799455782,
+      "tag": "0007_content_brand_voice",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798799872487,
+      "tag": "0008_content_studio_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798799978568,
+      "tag": "0009_content_studio_erasure",
+      "breakpoints": true
     }
   ]
 }

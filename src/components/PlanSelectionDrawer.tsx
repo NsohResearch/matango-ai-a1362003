@@ -35,13 +35,13 @@ const plans = [
   {
     id: "basic", name: "Creator", price: 199, desc: "For creators building AI-driven content brands",
     icon: Star, popular: true,
-    features: ["3 Brand Brains", "100 AI generations/day", "Video Studio", "All templates", "Priority support", "Remove branding"],
+    features: ["3 Brand Brains", "100 AI generations/day", "Content Studio", "All templates", "Priority support", "Remove branding"],
     limits: ["No white label", "No team features"],
   },
   {
     id: "agency", name: "Agency", price: 399, desc: "For agencies & teams",
     icon: Crown,
-    features: ["Unlimited brands", "Unlimited generations", "Video Studio Pro", "White label", "Team collaboration", "API access", "Dedicated support"],
+    features: ["Unlimited brands", "Unlimited generations", "Content Studio Pro", "White label", "Team collaboration", "API access", "Dedicated support"],
     limits: [],
   },
   {
