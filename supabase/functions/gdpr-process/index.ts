@@ -50,7 +50,7 @@ serve(async (req) => {
         "profiles", "business_dna", "influencers", "unified_campaigns", "campaign_assets",
         "scheduled_posts", "social_posts", "video_scripts", "video_jobs", "analytics_data", "analytics_events",
         "leads", "notifications", "social_connections", "asset_library", "aao_activity_log",
-        "kah_messages", "ab_tests", "usage_events", "content_projects", "content_operations", "content_ai_controls", "content_audit_logs",
+        "kah_messages", "ab_tests", "landing_pages", "crm_deliveries", "usage_events", "content_projects", "content_operations", "content_ai_controls", "content_audit_logs",
       ];
 
       const exportData: Record<string, unknown[]> = {};
@@ -107,7 +107,7 @@ serve(async (req) => {
         "content_operations", "content_projects", "content_ai_controls", "content_audit_logs",
         "usage_events", "analytics_events", "analytics_data", "kah_messages",
         "notifications", "aao_activity_log", "scheduled_posts", "campaign_assets",
-        "video_jobs", "video_scripts", "leads", "social_connections",
+        "video_jobs", "video_scripts", "leads", "landing_pages", "social_connections",
         "asset_library", "influencers", "unified_campaigns", "business_dna",
       ];
 

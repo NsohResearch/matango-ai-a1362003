@@ -71,6 +71,13 @@
       "when": 1798799978568,
       "tag": "0009_content_studio_erasure",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798823171278,
+      "tag": "0010_campaign_lead_capture",
+      "breakpoints": true
     }
   ]
 }

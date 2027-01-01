@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { I18nProvider } from "@/lib/i18n/context";
 import { ThemeProvider } from "@/hooks/useTheme";
@@ -50,6 +50,7 @@ import KahReceptionist from "./pages/KahReceptionist";
 import KahPricing from "./pages/KahPricing";
 import KahAdmin from "./pages/KahAdmin";
 import RoofingPortal from "./pages/RoofingPortal";
+import CampaignForm from "./pages/CampaignForm";
 
 const queryClient = new QueryClient();
 
@@ -65,6 +66,9 @@ const BrandingBootstrap = () => {
   useBrandingBootstrap();
   return null;
 };
+
+// Matango's own guide does not belong on a customer's sign-up form.
+const KahGuide = () => useLocation().pathname.startsWith("/f/") ? null : <KahChatWidget />;
 
 const IdleTimeoutWatcher = () => {
   const { user } = useAuth();
@@ -101,6 +105,9 @@ const App = () => (
             <Route path="/support" element={<Support />} />
             <Route path="/investors" element={<Investors />} />
             <Route path="/contact" element={<Contact />} />
+
+            {/* Customers' campaign sign-up forms */}
+            <Route path="/f/:slug" element={<CampaignForm />} />
 
             {/* Protected — Dashboard */}
             <Route path="/dashboard" element={<P><Dashboard /></P>} />
@@ -189,7 +196,7 @@ const App = () => (
             {/* Catch-all */}
             <Route path="*" element={<NotFound />} />
           </Routes>
-          <KahChatWidget />
+          <KahGuide />
           <IdleTimeoutWatcher />
         </BrowserRouter>
       </AuthProvider>

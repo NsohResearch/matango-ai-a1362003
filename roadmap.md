@@ -57,3 +57,9 @@
 - [x] Remove test-only studio files and rows and deploy final service changes.
 - [x] Save verified work.
 - [x] Dr. J approved AI-action prices: transcription 10 credits per 10-minute section, content kit 20, demand kit 15, search 1 (January 1, 2027).
+
+## Campaign leads to HubSpot
+
+- [x] Campaign sign-up form, per-campaign qualification rules, lead list and a queue of qualified leads; checked as visitor and owner.
+- [ ] Each user connects their own HubSpot (Dr. J's choice) and qualified leads are added to their contacts.
+- [ ] Check a real delivery to HubSpot.

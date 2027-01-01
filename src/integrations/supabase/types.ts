@@ -1112,6 +1112,63 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_deliveries: {
+        Row: {
+          attempts: number
+          created_at: string
+          error: string | null
+          external_id: string | null
+          id: string
+          lead_id: string
+          next_attempt_at: string
+          provider: string
+          sent_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          lead_id: string
+          next_attempt_at?: string
+          provider?: string
+          sent_at?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          lead_id?: string
+          next_attempt_at?: string
+          provider?: string
+          sent_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_deliveries_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       custom_email_templates: {
         Row: {
           created_at: string
@@ -1836,6 +1893,7 @@ export type Database = {
           created_at: string
           headline: string | null
           id: string
+          is_published: boolean
           slug: string | null
           user_id: string
           views: number | null
@@ -1848,6 +1906,7 @@ export type Database = {
           created_at?: string
           headline?: string | null
           id?: string
+          is_published?: boolean
           slug?: string | null
           user_id: string
           views?: number | null
@@ -1859,6 +1918,7 @@ export type Database = {
           created_at?: string
           headline?: string | null
           id?: string
+          is_published?: boolean
           slug?: string | null
           user_id?: string
           views?: number | null
@@ -1876,13 +1936,20 @@ export type Database = {
       leads: {
         Row: {
           brand_id: string | null
+          campaign_id: string | null
           company: string | null
+          consented_at: string | null
           created_at: string
           email: string | null
+          form_answers: NonNullable<Json>
           id: string
+          landing_page_id: string | null
           name: string | null
           notes: string | null
           org_id: string | null
+          phone: string | null
+          qualification_gaps: string[]
+          qualified_at: string | null
           role: string | null
           source: string | null
           stage: string
@@ -1896,13 +1963,20 @@ export type Database = {
         ComputedFields: never
         Insert: {
           brand_id?: string | null
+          campaign_id?: string | null
           company?: string | null
+          consented_at?: string | null
           created_at?: string
           email?: string | null
+          form_answers?: NonNullable<Json>
           id?: string
+          landing_page_id?: string | null
           name?: string | null
           notes?: string | null
           org_id?: string | null
+          phone?: string | null
+          qualification_gaps?: string[]
+          qualified_at?: string | null
           role?: string | null
           source?: string | null
           stage?: string
@@ -1915,13 +1989,20 @@ export type Database = {
         }
         Update: {
           brand_id?: string | null
+          campaign_id?: string | null
           company?: string | null
+          consented_at?: string | null
           created_at?: string
           email?: string | null
+          form_answers?: NonNullable<Json>
           id?: string
+          landing_page_id?: string | null
           name?: string | null
           notes?: string | null
           org_id?: string | null
+          phone?: string | null
+          qualification_gaps?: string[]
+          qualified_at?: string | null
           role?: string | null
           source?: string | null
           stage?: string
@@ -1938,6 +2019,20 @@ export type Database = {
             columns: ["brand_id"]
             isOneToOne: false
             referencedRelation: "business_dna"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "unified_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_landing_page_id_fkey"
+            columns: ["landing_page_id"]
+            isOneToOne: false
+            referencedRelation: "landing_pages"
             referencedColumns: ["id"]
           },
           {
