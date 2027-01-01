@@ -39,4 +39,5 @@
 
 - [x] Update both public policy pages with draft Meta connections, data-use, and deletion wording.
 - [x] Check both pages and their review/deletion links on desktop and mobile.
-- [ ] Approve policy wording, legal operator/address, and monitored request mailboxes: waits on Dr. J.
+- [x] Identify GigBridge, Inc. and use support@matango.ai for privacy, deletion, and legal requests; checked both updated pages on desktop and mobile.
+- [ ] Approve policy wording and provide the business address: waits on Dr. J.

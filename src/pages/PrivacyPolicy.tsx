@@ -10,7 +10,7 @@ const PrivacyPolicy = () => (
         <p className="text-muted-foreground mb-6">Draft updated: January 1, 2027 · Effective date pending approval</p>
         <aside aria-label="Draft policy notice" className="rounded-xl border border-primary/30 bg-primary/5 p-5 mb-8 text-sm leading-relaxed">
           <p className="font-semibold text-foreground">Draft for approval — not yet adopted</p>
-          <p className="mt-2 text-muted-foreground">This proposed revision is awaiting the owner's approval and legal review. The legal operator's name and address, monitored contact mailboxes, and retention arrangements must be confirmed before it becomes effective. It is not a statement of legal compliance or Meta approval.</p>
+          <p className="mt-2 text-muted-foreground">This proposed revision is awaiting the owner's approval and legal review. GigBridge, Inc. is the confirmed legal operator, and support@matango.ai is the designated privacy and deletion contact. Its business address and retention arrangements must be confirmed before this revision becomes effective. It is not a statement of legal compliance or Meta approval.</p>
         </aside>
         <nav aria-label="Privacy policy sections" className="mb-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-primary">
           <a href="#meta-connections" className="hover:underline">Meta connections</a>
@@ -21,7 +21,7 @@ const PrivacyPolicy = () => (
         <div className="space-y-8 text-sm text-muted-foreground leading-relaxed [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h2]:mb-3 [&_p+p]:mt-3 [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-2 [&_section]:scroll-mt-28">
           <section>
             <h2>1. Scope and responsibility</h2>
-            <p>This policy describes how Matango handles information through matango.ai, including The System, AAOCrew, Asset Library, Scheduler, and Ka'h. Matango operates the service. Its legal company name and business address are pending owner confirmation in this draft.</p>
+            <p>This policy describes how GigBridge, Inc., the legal operator of Matango, handles information through matango.ai, including The System, AAOCrew, Asset Library, Scheduler, and Ka'h. References to “Matango,” “we,” and “us” mean GigBridge, Inc. Its business address remains pending owner confirmation in this draft.</p>
             <p>For account administration and operating the service, Matango determines how information is used. When a business supplies customer, lead, employee, or caller information for its own workflows, that business determines the purpose of that processing and is responsible for its own notices, permissions, and lawful instructions.</p>
           </section>
           <section>
@@ -78,11 +78,11 @@ const PrivacyPolicy = () => (
             <ol>
               <li><strong className="text-foreground">Stop future publishing:</strong> sign in, open <Link to="/social-connections">Channels</Link>, find the Facebook Page or Instagram account, select Disconnect, and confirm. Waiting posts for that channel are cancelled and the stored connection and access credentials are removed. Posts already published remain on Meta.</li>
               <li><strong className="text-foreground">Revoke Meta access:</strong> you may also remove Matango through the app, website, or business-integration settings available in your Facebook or Instagram account. Removing access at Meta does not itself confirm deletion of copies already held by Matango.</li>
-              <li><strong className="text-foreground">Request deletion of stored data:</strong> email <a href="mailto:privacy@matango.ai?subject=Matango%20Meta%20data%20deletion%20request">privacy@matango.ai</a> with the subject “Matango Meta data deletion request” (or “Matango personal data deletion request”). Give your Matango account email, channel name or identifier, and whether you want Meta-derived connection and results data or all personal data deleted. Do not send passwords, access tokens, or card details. If you cannot sign in, you can still make the request by email.</li>
+              <li><strong className="text-foreground">Request deletion of stored data:</strong> email <a href="mailto:support@matango.ai?subject=Matango%20Meta%20data%20deletion%20request">support@matango.ai</a> with the subject “Matango Meta data deletion request” (or “Matango personal data deletion request”). Give your Matango account email, channel name or identifier, and whether you want Meta-derived connection and results data or all personal data deleted. Do not send passwords, access tokens, or card details. If you cannot sign in, you can still make the request by email.</li>
               <li><strong className="text-foreground">Verification and response:</strong> the team may request proportionate proof that you own the account or are authorized to act. This draft proposes acknowledgement, deletion of applicable records, and confirmation or an explanation of any lawful exception within the time required by applicable law and Meta's requirements. Submitting a request is not confirmation that deletion has finished.</li>
               <li><strong className="text-foreground">Remove published content separately:</strong> delete the post in Facebook or Instagram if you also want it removed there. Local deletion does not remove copies held by Meta, viewers, or other third parties.</li>
             </ol>
-            <p>The privacy mailbox is carried over from the existing policy and is awaiting owner confirmation that it is monitored. Until that confirmation, the in-app Disconnect control remains the verified way to remove stored channel access. This page provides deletion instructions; it does not claim that an automatic Meta deletion callback or request-status portal has been implemented.</p>
+            <p>Use support@matango.ai for privacy and deletion requests. The in-app Disconnect control removes stored channel access, but is not a request to erase all stored data. This page provides deletion instructions; it does not claim that an automatic Meta deletion callback or request-status portal has been implemented.</p>
             <p>To use the separate account-closure option, open <Link to="/account-settings">Account Settings</Link> → Danger Zone → Soft Delete Account → Delete and follow the confirmation instructions. Export available account records first through Security &amp; Data → Export My Data. An export is not a deletion request.</p>
           </section>
           <section>
@@ -92,7 +92,7 @@ const PrivacyPolicy = () => (
           <section>
             <h2>11. Changes and contact</h2>
             <p>When approved, this revision will receive an effective date. Future material changes will be described on this page and, where appropriate, notified through the service.</p>
-            <p>Proposed privacy and deletion contact: <a href="mailto:privacy@matango.ai">privacy@matango.ai</a>. The legal operator's name, address, and mailbox readiness are awaiting owner approval. See also our <Link to="/terms">Terms of Service</Link> and <Link to="/support">Support page</Link>.</p>
+            <p>Legal operator: GigBridge, Inc. Privacy and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. The business address is awaiting owner confirmation. See also our <Link to="/terms">Terms of Service</Link> and <Link to="/support">Support page</Link>.</p>
           </section>
         </div>
       </article>

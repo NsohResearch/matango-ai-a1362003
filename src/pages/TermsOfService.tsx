@@ -10,7 +10,7 @@ const TermsOfService = () => (
         <p className="text-muted-foreground mb-6">Draft updated: January 1, 2027 · Effective date pending approval</p>
         <aside aria-label="Draft terms notice" className="rounded-xl border border-primary/30 bg-primary/5 p-5 mb-8 text-sm leading-relaxed">
           <p className="font-semibold text-foreground">Draft for approval — not yet adopted</p>
-          <p className="mt-2 text-muted-foreground">These proposed terms await the owner's approval and legal review. The legal operator, address, contact mailboxes, governing law, and commercial provisions must be confirmed before adoption. This draft does not establish new terms merely by being displayed.</p>
+          <p className="mt-2 text-muted-foreground">These proposed terms await the owner's approval and legal review. GigBridge, Inc. is the confirmed legal operator, and support@matango.ai is the designated legal, privacy, and deletion contact. Its business address, governing law, and commercial provisions must be confirmed before adoption. This draft does not establish new terms merely by being displayed.</p>
         </aside>
         <nav aria-label="Terms of service sections" className="mb-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-primary">
           <a href="#meta-terms" className="hover:underline">Meta connections and publishing</a>
@@ -21,7 +21,7 @@ const TermsOfService = () => (
         <div className="space-y-8 text-sm text-muted-foreground leading-relaxed [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h2]:mb-3 [&_p+p]:mt-3 [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_section]:scroll-mt-28">
           <section>
             <h2>1. Agreement and eligibility</h2>
-            <p>When adopted, these terms will govern access to Matango's services at matango.ai. “Matango,” “we,” and “us” refer to the service operator, whose legal name and address are pending confirmation. You must be at least 18 and have authority to act for any business, workspace, or social account you use. Any separately signed agreement will control to the extent it expressly overrides these terms.</p>
+            <p>When adopted, these terms will govern access to Matango's services at matango.ai. “Matango,” “we,” and “us” refer to GigBridge, Inc., the legal operator of the service. Its business address remains pending owner confirmation. You must be at least 18 and have authority to act for any business, workspace, or social account you use. Any separately signed agreement will control to the extent it expressly overrides these terms.</p>
           </section>
           <section>
             <h2>2. What the service provides</h2>
@@ -68,7 +68,7 @@ const TermsOfService = () => (
           <section id="termination">
             <h2>9. Disconnection, closure, and data deletion</h2>
             <p>To stop channel access, open <Link to="/social-connections">Channels</Link> → select Disconnect for the account → confirm. Waiting posts for that channel are cancelled and stored channel access credentials are deleted. Published posts remain on Facebook or Instagram; remove them on that service if desired. You can also revoke Matango's authorization in the relevant Meta account settings.</p>
-            <p>For erasure of Meta-derived records or other personal data, follow the <Link to="/privacy#data-deletion">data deletion instructions in the Privacy Policy</Link>. The proposed request contact is <a href="mailto:privacy@matango.ai?subject=Matango%20data%20deletion%20request">privacy@matango.ai</a>, pending confirmation that the mailbox is monitored. Identify your account and the requested scope; never send credentials. Requests require appropriate identity checks and confirmation of completion or a lawful reason for retaining specific records.</p>
+            <p>For erasure of Meta-derived records or other personal data, follow the <Link to="/privacy#data-deletion">data deletion instructions in the Privacy Policy</Link>. The request contact is <a href="mailto:support@matango.ai?subject=Matango%20data%20deletion%20request">support@matango.ai</a>. Identify your account and the requested scope; never send credentials. Requests require appropriate identity checks and confirmation of completion or a lawful reason for retaining specific records.</p>
             <p>The separate Account Settings → Danger Zone → Soft Delete Account option disables and hides the organization, removes social connections, and cancels waiting posts. It currently offers restoration within six months and schedules permanent organization deletion one year after soft deletion. That recovery period is not a blanket delay for personal-data or Meta-data erasure requests. Export available records using Security &amp; Data → Export My Data before closing an account.</p>
             <p>Matango may restrict or suspend access for misuse, security risks, non-payment, or legal requirements, subject to applicable law and any controlling agreement. Lawful accounting, dispute, or security records may need separate retention. Account closure does not erase content already published or copies held independently by third parties.</p>
           </section>
@@ -83,7 +83,7 @@ const TermsOfService = () => (
           </section>
           <section>
             <h2>12. Contact and approval details</h2>
-            <p>Proposed legal contact: <a href="mailto:legal@matango.ai">legal@matango.ai</a>. Proposed privacy and deletion contact: <a href="mailto:privacy@matango.ai">privacy@matango.ai</a>. Both mailboxes, the operator's legal name and business address, and the provisions identified above await owner confirmation. You can also visit the <Link to="/support">Support page</Link>.</p>
+            <p>Legal operator: GigBridge, Inc. Legal, privacy, and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. The business address and the provisions identified above await owner confirmation. You can also visit the <Link to="/support">Support page</Link>.</p>
           </section>
         </div>
       </article>
