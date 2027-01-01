@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { estimateCredits, formatCredits } from "@/lib/credits";
 import StepTransition from "@/components/system/StepTransition";
 import { supabase } from "@/integrations/supabase/client";
-import { resolveAssetUrl } from "@/lib/storage";
+import { resolveAssetUrl, uploadFile } from "@/lib/storage";
+import { useAuth } from "@/hooks/useAuth";
+import { useQueryClient } from "@tanstack/react-query";
 
 const PERSONA_TYPES = [
   { value: "Founder", label: "Founder", desc: "Visionary leader sharing insights" },
@@ -43,6 +45,9 @@ const TrainingImageThumb = ({ urlOrPath, bucket, index }: { urlOrPath: string; b
 };
 
 const InfluencerStudioPage = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [pictureFor, setPictureFor] = useState<string | null>(null);
   const { data: influencers, isLoading } = useInfluencers();
   const { data: brands } = useBrandBrains();
   const update = useUpdateInfluencer();
@@ -122,17 +127,39 @@ const InfluencerStudioPage = () => {
     addFiles(e.dataTransfer.files);
   }, [addFiles]);
 
-  const uploadImagesToStorage = async (influencerId: string): Promise<string[]> => {
-    const paths: string[] = [];
-    for (const img of referenceImages) {
-      const ext = img.file.name.split(".").pop() || "jpg";
-      const path = `training/${influencerId}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from("training-images").upload(path, img.file, { contentType: img.file.type });
-      if (error) { console.error("Upload error:", error); continue; }
-      // Store the path, NOT a signed URL
-      paths.push(path);
+  // Files must sit in the person's own folder, or storage refuses them.
+  const uploadPicture = async (influencerId: string, file: File) => {
+    const ext = file.name.split(".").pop() || "jpg";
+    const { path, error } = await uploadFile("training-images", `${user!.id}/influencers/${influencerId}/${crypto.randomUUID()}.${ext}`, file);
+    if (error) throw new Error(error);
+    return path;
+  };
+
+  const uploadImagesToStorage = (influencerId: string) => Promise.all(referenceImages.map((img) => uploadPicture(influencerId, img.file)));
+
+  const savePictures = async (influencerId: string, paths: string[]) => {
+    const { error } = await supabase.from("influencers").update({
+      avatar_url: paths[0], // Store path, resolve on render
+      stats: { training_image_paths: paths, training_bucket: "training-images", trained_at: new Date().toISOString() },
+    }).eq("id", influencerId);
+    if (error) throw error;
+    await qc.invalidateQueries({ queryKey: ["influencers"] });
+  };
+
+  const changePicture = async (influencerId: string, file?: File) => {
+    if (!file) return;
+    if (!ALLOWED_TYPES.includes(file.type)) { toast.error("Choose a PNG, JPG or WebP picture"); return; }
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) { toast.error(`The picture is larger than ${MAX_SIZE_MB}MB`); return; }
+    setPictureFor(influencerId);
+    try {
+      await savePictures(influencerId, [await uploadPicture(influencerId, file)]);
+      toast.success("Picture saved. New videos will use this face.");
+    } catch (err) {
+      console.error("Picture upload failed:", err);
+      toast.error("The picture could not be saved. Please try again.");
+    } finally {
+      setPictureFor(null);
     }
-    return paths;
   };
 
   const handleAIAssist = async () => {
@@ -188,13 +215,7 @@ const InfluencerStudioPage = () => {
             if (referenceImages.length > 0 && data?.id) {
               try {
                 const paths = await uploadImagesToStorage(data.id);
-                if (paths.length > 0) {
-                  // Store paths (not signed URLs) in the database
-                  await supabase.from("influencers").update({
-                    avatar_url: paths[0], // Store path, resolve on render
-                    stats: { training_image_paths: paths, training_bucket: "training-images", trained_at: new Date().toISOString() },
-                  }).eq("id", data.id);
-                }
+                await savePictures(data.id, paths);
                 toast.success(`Influencer created with ${paths.length} training image(s)!`);
               } catch (err) {
                 toast.warning("Influencer created but image upload failed");
@@ -437,6 +458,13 @@ const InfluencerStudioPage = () => {
 
                 {isEditing ? (
                   <div className="space-y-3">
+                    <label className="block text-xs font-medium text-muted-foreground">
+                      Picture used to keep the same face in videos
+                      <input type="file" accept={ALLOWED_TYPES.join(",")} disabled={pictureFor === inf.id}
+                        onChange={(e) => { void changePicture(inf.id, e.target.files?.[0]); e.target.value = ""; }}
+                        className="mt-1 block w-full text-xs text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground" />
+                      {pictureFor === inf.id && <span className="flex items-center gap-1 mt-1"><Loader2 className="h-3 w-3 animate-spin" /> Saving picture...</span>}
+                    </label>
                     <div>
                       <label className="text-xs font-medium text-muted-foreground mb-1 block">Name</label>
                       <input value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}

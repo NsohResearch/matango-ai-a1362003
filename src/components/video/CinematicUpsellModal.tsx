@@ -34,11 +34,11 @@ const CinematicUpsellModal = ({ open, onClose, onContinueBalanced }: CinematicUp
 
           <div className="space-y-3 text-left mb-8">
             {[
-              "4K rendering with enhanced detail",
-              "Advanced camera motion & stabilization",
-              "Higher temporal consistency",
-              "Native audio sync capability",
-              "Extended duration (up to 60s)",
+              "Our highest-fidelity video engine",
+              "Up to 4K resolution",
+              "Richer light, texture and camera motion",
+              "Sound and speech made with the picture",
+              "Storyboards and AI Director included",
             ].map((feature) => (
               <div key={feature} className="flex items-center gap-3 text-sm">
                 <Sparkles className="h-4 w-4 text-accent shrink-0" />
@@ -58,7 +58,7 @@ const CinematicUpsellModal = ({ open, onClose, onContinueBalanced }: CinematicUp
               onClick={() => { onClose(); onContinueBalanced(); }}
               className="w-full px-6 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Continue in Balanced
+              Continue with Standard
             </button>
           </div>
         </div>

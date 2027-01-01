@@ -1,4 +1,7 @@
 // Video format presets for platform-optimized aspect ratios
+import { allowedQualities, type VideoQuality } from "../../supabase/functions/_shared/videoPlan";
+
+export type { VideoQuality };
 
 export interface FormatPreset {
   id: string;
@@ -50,13 +53,11 @@ export const FORMAT_PRESETS: FormatPreset[] = [
   },
 ];
 
-export type VideoQuality = "PREVIEW_LOW" | "720P" | "1080P" | "4K";
-
-export const QUALITY_OPTIONS: { value: VideoQuality; label: string; plans: string[] }[] = [
-  { value: "PREVIEW_LOW", label: "Preview (Low)", plans: ["free", "basic", "agency"] },
-  { value: "720P", label: "HD 720p", plans: ["free", "basic", "agency"] },
-  { value: "1080P", label: "Full HD 1080p", plans: ["basic", "agency"] },
-  { value: "4K", label: "4K Ultra HD", plans: ["agency"] },
+export const QUALITY_OPTIONS: { value: VideoQuality; label: string }[] = [
+  { value: "PREVIEW_LOW", label: "Preview (Low)" },
+  { value: "720P", label: "HD 720p" },
+  { value: "1080P", label: "Full HD 1080p" },
+  { value: "4K", label: "4K Ultra HD" },
 ];
 
 export const MAX_FINAL_RENDERS = 3;
@@ -65,11 +66,11 @@ export function getPreset(id: string): FormatPreset {
   return FORMAT_PRESETS.find((p) => p.id === id) || FORMAT_PRESETS[0];
 }
 
+/** Previews are about a quarter of the 720p picture. */
 export function getResolution(preset: FormatPreset, quality: VideoQuality) {
-  if (quality === "PREVIEW_LOW") return preset.resolutions["720P"]; // preview uses 720p dims
-  return preset.resolutions[quality] || preset.resolutions["720P"];
+  if (quality !== "PREVIEW_LOW") return preset.resolutions[quality];
+  const { w, h } = preset.resolutions["720P"];
+  return { w: w / 2, h: h / 2 };
 }
 
-export function getAllowedQualities(plan: string): VideoQuality[] {
-  return QUALITY_OPTIONS.filter((q) => q.plans.includes(plan)).map((q) => q.value);
-}
+export const getAllowedQualities = allowedQualities;

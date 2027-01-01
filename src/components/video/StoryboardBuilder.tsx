@@ -1,140 +1,51 @@
-import { useState } from "react";
-import { LayoutGrid, Plus, Trash2, GripVertical, Lock, ChevronDown } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { MAX_SCENES, type Scene, type Transition } from "@/lib/video-studio";
+import { fieldClass, SelectField, TextField } from "./fields";
 
-interface StoryboardScene {
-  id: string;
-  prompt: string;
-  transition: string;
-  duration: number;
-}
+export type BoardScene = Scene & { id: string };
+export const newScene = (scene?: Scene): BoardScene => ({ prompt: "", duration: 5, transition: "cut", ...scene, id: crypto.randomUUID() });
 
-interface StoryboardBuilderProps {
-  open: boolean;
-  onToggle: (open: boolean) => void;
-  scenes: StoryboardScene[];
-  onScenesChange: (scenes: StoryboardScene[]) => void;
-  plan: string;
-}
+const iconButton = "p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30";
 
-const TRANSITIONS = ["cut", "fade", "dissolve", "wipe", "zoom"];
-
-const StoryboardBuilder = ({ open, onToggle, scenes, onScenesChange, plan }: StoryboardBuilderProps) => {
-  const locked = plan !== "agency" && plan !== "enterprise";
-
-  const addScene = () => {
-    onScenesChange([
-      ...scenes,
-      { id: crypto.randomUUID(), prompt: "", transition: "cut", duration: 5 },
-    ]);
+const StoryboardBuilder = ({ scenes, onChange, longest }: { scenes: BoardScene[]; onChange: (scenes: BoardScene[]) => void; longest: number }) => {
+  const update = (id: string, change: Partial<Scene>) => onChange(scenes.map((s) => s.id === id ? { ...s, ...change } : s));
+  const move = (from: number, to: number) => {
+    const next = [...scenes];
+    next.splice(to, 0, ...next.splice(from, 1));
+    onChange(next);
   };
-
-  const updateScene = (id: string, key: keyof StoryboardScene, value: any) => {
-    onScenesChange(scenes.map((s) => (s.id === id ? { ...s, [key]: value } : s)));
-  };
-
-  const removeScene = (id: string) => {
-    onScenesChange(scenes.filter((s) => s.id !== id));
-  };
-
-  const moveScene = (from: number, to: number) => {
-    const updated = [...scenes];
-    const [item] = updated.splice(from, 1);
-    updated.splice(to, 0, item);
-    onScenesChange(updated);
-  };
+  const lengths = [3, 4, 5, 6, 8, 10, 12, 15].filter((n) => n <= longest);
 
   return (
-    <div className="rounded-xl border border-border mt-4 overflow-hidden">
-      <button
-        onClick={() => !locked && onToggle(!open)}
-        disabled={locked}
-        className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium transition-colors ${
-          open ? "bg-primary/5 text-foreground border-b border-border" :
-          locked ? "text-muted-foreground/60 cursor-not-allowed" :
-          "text-muted-foreground hover:text-foreground"
-        }`}
-      >
-        <span className="flex items-center gap-2">
-          <LayoutGrid className="h-4 w-4" />
-          Storyboard View
-          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-accent/20 text-accent-foreground font-medium">
-            Agency
-          </span>
-        </span>
-        {locked ? <Lock className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />}
+    <div className="space-y-3">
+      {scenes.map((scene, i) => (
+        <section key={scene.id} aria-label={`Scene ${i + 1}`} className="p-4 rounded-lg bg-secondary/30 border border-border space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold">Scene {i + 1}</h4>
+            <div className="flex">
+              <button aria-label={`Move scene ${i + 1} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className={iconButton}><ArrowUp className="h-4 w-4" /></button>
+              <button aria-label={`Move scene ${i + 1} down`} disabled={i === scenes.length - 1} onClick={() => move(i, i + 1)} className={iconButton}><ArrowDown className="h-4 w-4" /></button>
+              <button aria-label={`Delete scene ${i + 1}`} disabled={scenes.length === 1} onClick={() => onChange(scenes.filter((s) => s.id !== scene.id))} className={iconButton}><Trash2 className="h-4 w-4" /></button>
+            </div>
+          </div>
+          <TextField label="What we see" value={scene.prompt} rows={2} onChange={(prompt) => update(scene.id, { prompt })} placeholder="A roofer kneels on a sunlit roof and inspects a cracked shingle" />
+          <TextField label="What is said (optional)" value={scene.dialogue ?? ""} rows={1} maxLength={1500} onChange={(dialogue) => update(scene.id, { dialogue })} />
+          <div className="grid sm:grid-cols-3 gap-3">
+            <label className="text-sm font-medium block">Camera (optional)
+              <input value={scene.camera ?? ""} maxLength={500} onChange={(e) => update(scene.id, { camera: e.target.value })} placeholder="Slow push in" className={`${fieldClass} mt-1 font-normal`} />
+            </label>
+            <SelectField label="Length" value={String(lengths.includes(scene.duration) ? scene.duration : lengths.find((n) => n >= scene.duration) ?? lengths[lengths.length - 1])}
+              onChange={(v) => update(scene.id, { duration: Number(v) })} options={lengths.map((n) => [String(n), `${n} seconds`])} />
+            {i < scenes.length - 1 && (
+              <SelectField label="Into the next scene" value={scene.transition ?? "cut"} onChange={(v) => update(scene.id, { transition: v as Transition })} options={[["cut", "Cut"], ["fade", "Fade through black"]]} />
+            )}
+          </div>
+        </section>
+      ))}
+      <button disabled={scenes.length >= MAX_SCENES} onClick={() => onChange([...scenes, newScene()])}
+        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-dashed border-border text-sm text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50 transition-colors">
+        <Plus className="h-4 w-4" /> Add Scene
       </button>
-
-      {open && !locked && (
-        <div className="p-4 space-y-3">
-          {scenes.map((scene, idx) => (
-            <div key={scene.id} className="flex items-start gap-2 p-3 rounded-lg bg-secondary/30 border border-border">
-              <div className="flex flex-col items-center gap-1 pt-1">
-                <span className="text-[10px] font-bold text-primary w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center">
-                  {idx + 1}
-                </span>
-                {idx > 0 && (
-                  <button onClick={() => moveScene(idx, idx - 1)} className="p-0.5 text-muted-foreground hover:text-foreground">
-                    <GripVertical className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-
-              <div className="flex-1 space-y-2">
-                <textarea
-                  value={scene.prompt}
-                  onChange={(e) => updateScene(scene.id, "prompt", e.target.value)}
-                  placeholder={`Scene ${idx + 1} prompt...`}
-                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 resize-none"
-                  rows={2}
-                />
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5">
-                    <label className="text-[10px] text-muted-foreground">Transition:</label>
-                    <select
-                      value={scene.transition}
-                      onChange={(e) => updateScene(scene.id, "transition", e.target.value)}
-                      className="rounded border border-border bg-secondary px-2 py-1 text-[10px] text-foreground"
-                    >
-                      {TRANSITIONS.map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <label className="text-[10px] text-muted-foreground">Duration:</label>
-                    <select
-                      value={scene.duration}
-                      onChange={(e) => updateScene(scene.id, "duration", parseInt(e.target.value))}
-                      className="rounded border border-border bg-secondary px-2 py-1 text-[10px] text-foreground"
-                    >
-                      {[3, 5, 8, 10, 15].map((d) => (
-                        <option key={d} value={d}>{d}s</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <button onClick={() => removeScene(scene.id)} className="p-1 text-muted-foreground hover:text-destructive">
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-
-          <button
-            onClick={addScene}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-dashed border-border text-sm text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
-          >
-            <Plus className="h-4 w-4" /> Add Scene
-          </button>
-
-          {scenes.length > 0 && (
-            <div className="text-[10px] text-muted-foreground text-center">
-              Total: {scenes.reduce((a, s) => a + s.duration, 0)}s across {scenes.length} scene{scenes.length !== 1 ? "s" : ""}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };

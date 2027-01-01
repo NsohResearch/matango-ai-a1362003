@@ -318,44 +318,10 @@ export function useVideoJobs() {
   });
 }
 
-export function useCreateVideoJob() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: async (values: { job_type: string; script_id?: string; influencer_id?: string; prompt?: string; lip_sync?: boolean; input_refs?: Record<string, unknown> }) => {
-      // Call the edge function to create and process the job
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/process-video-job`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        },
-        body: JSON.stringify({ action: "create", ...values }),
-      });
-
-      if (res.status === 429) throw new Error("Rate limit exceeded. Please wait a moment.");
-      if (res.status === 402) throw new Error("Insufficient credits.");
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Unknown error" }));
-        throw new Error(err.error || `Error: ${res.status}`);
-      }
-
-      const { job } = await res.json();
-      return job;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["video-jobs"] }); toast.success("Video job queued!"); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
-
 export function useDeleteVideoJob() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (jobId: string) => {
-      // Delete linked video outputs first
-      await supabase.from("video_outputs").delete().eq("video_job_id", jobId);
       const { error } = await supabase.from("video_jobs").delete().eq("id", jobId);
       if (error) throw error;
     },
@@ -488,39 +454,6 @@ export function useUpdateAsset() {
       return data;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["assets"] }); toast.success("Asset updated"); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
-
-// ── Video Outputs ─────────────────────────────────────────
-export function useVideoOutputs(jobId?: string) {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ["video-outputs", jobId || user?.id],
-    enabled: !!user?.id,
-    queryFn: async () => {
-      let query = supabase.from("video_outputs" as any).select("*").eq("user_id", user!.id).order("created_at", { ascending: false });
-      if (jobId) query = query.eq("video_job_id", jobId);
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data || []) as any[];
-    },
-  });
-}
-
-export function useCreateVideoOutput() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: async (values: {
-      video_job_id: string; format_preset: string; aspect_ratio: string;
-      width: number; height: number; quality: string; is_preview: boolean; credit_cost: number;
-    }) => {
-      const { data, error } = await supabase.from("video_outputs" as any).insert({ ...values, user_id: user!.id, status: "queued" } as any).select().single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["video-outputs"] }); },
     onError: (err: Error) => toast.error(err.message),
   });
 }
@@ -779,27 +712,6 @@ export function useCreateTrainingJob() {
       toast.success("Training job started!");
     },
     onError: (err: Error) => toast.error(err.message),
-  });
-}
-
-// ── Render Jobs ───────────────────────────────────────────
-export function useRenderJobs(videoJobId?: string) {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ["render-jobs", user?.id, videoJobId],
-    enabled: !!user?.id,
-    queryFn: async () => {
-      let query = supabase.from("render_jobs").select("*").eq("user_id", user!.id).order("created_at", { ascending: false });
-      if (videoJobId) query = query.eq("video_job_id", videoJobId);
-      const { data, error } = await query;
-      if (error) throw error;
-      return data || [];
-    },
-    refetchInterval: (query) => {
-      const jobs = query.state.data;
-      const hasActive = jobs?.some((j: any) => j.status === "queued" || j.status === "processing");
-      return hasActive ? 3000 : false;
-    },
   });
 }
 

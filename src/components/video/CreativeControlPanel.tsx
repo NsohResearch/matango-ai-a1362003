@@ -5,9 +5,8 @@ interface CreativeControls {
   camera_angle: string;
   lens_type: string;
   depth_of_field: string;
-  motion_type: string;
-  frame_rate: string;
-  aspect_ratio: string;
+  camera_motion: string;
+  speed: string;
   color_grading: string;
 }
 
@@ -20,9 +19,8 @@ const DEFAULTS: CreativeControls = {
   camera_angle: "eye-level",
   lens_type: "standard",
   depth_of_field: "normal",
-  motion_type: "smooth",
-  frame_rate: "24",
-  aspect_ratio: "16:9",
+  camera_motion: "auto",
+  speed: "normal",
   color_grading: "natural",
 };
 
@@ -38,6 +36,7 @@ const CreativeControlPanel = ({ controls, onChange }: CreativeControlPanelProps)
   return (
     <div className="rounded-xl border border-border mt-4">
       <button
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
       >
@@ -50,8 +49,8 @@ const CreativeControlPanel = ({ controls, onChange }: CreativeControlPanelProps)
       {expanded && (
         <div className="px-4 pb-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground mb-1 block">Camera Angle</label>
-            <select value={controls.camera_angle} onChange={(e) => update("camera_angle", e.target.value)} className={selectClass}>
+            <label htmlFor="control-camera_angle" className="text-[10px] font-medium text-muted-foreground mb-1 block">Camera Angle</label>
+            <select id="control-camera_angle" value={controls.camera_angle} onChange={(e) => update("camera_angle", e.target.value)} className={selectClass}>
               <option value="eye-level">Eye Level</option>
               <option value="low-angle">Low Angle</option>
               <option value="high-angle">High Angle</option>
@@ -62,8 +61,8 @@ const CreativeControlPanel = ({ controls, onChange }: CreativeControlPanelProps)
           </div>
 
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground mb-1 block">Lens Type</label>
-            <select value={controls.lens_type} onChange={(e) => update("lens_type", e.target.value)} className={selectClass}>
+            <label htmlFor="control-lens_type" className="text-[10px] font-medium text-muted-foreground mb-1 block">Lens Type</label>
+            <select id="control-lens_type" value={controls.lens_type} onChange={(e) => update("lens_type", e.target.value)} className={selectClass}>
               <option value="standard">Standard (50mm)</option>
               <option value="wide">Wide Angle (24mm)</option>
               <option value="telephoto">Telephoto (85mm)</option>
@@ -74,8 +73,8 @@ const CreativeControlPanel = ({ controls, onChange }: CreativeControlPanelProps)
           </div>
 
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground mb-1 block">Depth of Field</label>
-            <select value={controls.depth_of_field} onChange={(e) => update("depth_of_field", e.target.value)} className={selectClass}>
+            <label htmlFor="control-depth_of_field" className="text-[10px] font-medium text-muted-foreground mb-1 block">Depth of Field</label>
+            <select id="control-depth_of_field" value={controls.depth_of_field} onChange={(e) => update("depth_of_field", e.target.value)} className={selectClass}>
               <option value="shallow">Shallow (Bokeh)</option>
               <option value="normal">Normal</option>
               <option value="deep">Deep Focus</option>
@@ -83,9 +82,12 @@ const CreativeControlPanel = ({ controls, onChange }: CreativeControlPanelProps)
           </div>
 
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground mb-1 block">Motion Type</label>
-            <select value={controls.motion_type} onChange={(e) => update("motion_type", e.target.value)} className={selectClass}>
-              <option value="smooth">Smooth</option>
+            <label htmlFor="control-camera_motion" className="text-[10px] font-medium text-muted-foreground mb-1 block">Camera Movement</label>
+            <select id="control-camera_motion" value={controls.camera_motion} onChange={(e) => update("camera_motion", e.target.value)} className={selectClass}>
+              <option value="auto">Automatic</option>
+              <option value="static">Static</option>
+              <option value="push-in">Push In</option>
+              <option value="pan">Pan</option>
               <option value="handheld">Handheld</option>
               <option value="steadicam">Steadicam</option>
               <option value="dolly">Dolly</option>
@@ -95,18 +97,17 @@ const CreativeControlPanel = ({ controls, onChange }: CreativeControlPanelProps)
           </div>
 
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground mb-1 block">Frame Rate</label>
-            <select value={controls.frame_rate} onChange={(e) => update("frame_rate", e.target.value)} className={selectClass}>
-              <option value="24">24 fps (Cinematic)</option>
-              <option value="30">30 fps (Standard)</option>
-              <option value="60">60 fps (Smooth)</option>
-              <option value="120">120 fps (Slow Motion)</option>
+            <label htmlFor="control-speed" className="text-[10px] font-medium text-muted-foreground mb-1 block">Speed</label>
+            <select id="control-speed" value={controls.speed} onChange={(e) => update("speed", e.target.value)} className={selectClass}>
+              <option value="normal">Normal</option>
+              <option value="slow">Slow Motion</option>
+              <option value="timelapse">Time-lapse</option>
             </select>
           </div>
 
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground mb-1 block">Color Grading</label>
-            <select value={controls.color_grading} onChange={(e) => update("color_grading", e.target.value)} className={selectClass}>
+            <label htmlFor="control-color_grading" className="text-[10px] font-medium text-muted-foreground mb-1 block">Color Grading</label>
+            <select id="control-color_grading" value={controls.color_grading} onChange={(e) => update("color_grading", e.target.value)} className={selectClass}>
               <option value="natural">Natural</option>
               <option value="cinematic">Cinematic Warm</option>
               <option value="cool">Cool Tones</option>

@@ -3101,6 +3101,8 @@ export type Database = {
           actual_duration_ms: number | null
           aspect_ratio: string | null
           brand_id: string | null
+          clip_index: number
+          clip_path: string | null
           completed_at: string | null
           created_at: string
           credit_cost: number | null
@@ -3112,6 +3114,7 @@ export type Database = {
           id: string
           input_media_object_id: string | null
           is_preview: boolean | null
+          lease_at: string | null
           logs: Json | null
           max_retries: number
           metadata: Json | null
@@ -3139,6 +3142,8 @@ export type Database = {
           actual_duration_ms?: number | null
           aspect_ratio?: string | null
           brand_id?: string | null
+          clip_index?: number
+          clip_path?: string | null
           completed_at?: string | null
           created_at?: string
           credit_cost?: number | null
@@ -3150,6 +3155,7 @@ export type Database = {
           id?: string
           input_media_object_id?: string | null
           is_preview?: boolean | null
+          lease_at?: string | null
           logs?: Json | null
           max_retries?: number
           metadata?: Json | null
@@ -3176,6 +3182,8 @@ export type Database = {
           actual_duration_ms?: number | null
           aspect_ratio?: string | null
           brand_id?: string | null
+          clip_index?: number
+          clip_path?: string | null
           completed_at?: string | null
           created_at?: string
           credit_cost?: number | null
@@ -3187,6 +3195,7 @@ export type Database = {
           id?: string
           input_media_object_id?: string | null
           is_preview?: boolean | null
+          lease_at?: string | null
           logs?: Json | null
           max_retries?: number
           metadata?: Json | null
@@ -3885,6 +3894,9 @@ export type Database = {
       }
       video_jobs: {
         Row: {
+          assembling_at: string | null
+          attempts: number
+          completed_at: string | null
           created_at: string
           credits_charged: number | null
           credits_estimated: number | null
@@ -3892,23 +3904,30 @@ export type Database = {
           id: string
           influencer_id: string | null
           input_refs: Json | null
+          is_preview: boolean
           job_type: string | null
           lip_sync: boolean | null
           model_id: string | null
           org_id: string | null
           output_url: string | null
           progress: number | null
+          project_id: string | null
           provider: string | null
           provider_id: string | null
           quality_tier: string | null
+          request_id: string | null
           retake_parent_id: string | null
           script_id: string | null
           status: string
+          title: string | null
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          assembling_at?: string | null
+          attempts?: number
+          completed_at?: string | null
           created_at?: string
           credits_charged?: number | null
           credits_estimated?: number | null
@@ -3916,22 +3935,29 @@ export type Database = {
           id?: string
           influencer_id?: string | null
           input_refs?: Json | null
+          is_preview?: boolean
           job_type?: string | null
           lip_sync?: boolean | null
           model_id?: string | null
           org_id?: string | null
           output_url?: string | null
           progress?: number | null
+          project_id?: string | null
           provider?: string | null
           provider_id?: string | null
           quality_tier?: string | null
+          request_id?: string | null
           retake_parent_id?: string | null
           script_id?: string | null
           status?: string
+          title?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          assembling_at?: string | null
+          attempts?: number
+          completed_at?: string | null
           created_at?: string
           credits_charged?: number | null
           credits_estimated?: number | null
@@ -3939,18 +3965,22 @@ export type Database = {
           id?: string
           influencer_id?: string | null
           input_refs?: Json | null
+          is_preview?: boolean
           job_type?: string | null
           lip_sync?: boolean | null
           model_id?: string | null
           org_id?: string | null
           output_url?: string | null
           progress?: number | null
+          project_id?: string | null
           provider?: string | null
           provider_id?: string | null
           quality_tier?: string | null
+          request_id?: string | null
           retake_parent_id?: string | null
           script_id?: string | null
           status?: string
+          title?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -4410,6 +4440,55 @@ export type Database = {
     }
     Functions: {
       can_submit_review: { Args: { p_user: string }; Returns: boolean }
+      claim_render_jobs: {
+        Args: { p_max?: number; p_user?: string }
+        Returns: {
+          actual_duration_ms: number | null
+          aspect_ratio: string | null
+          brand_id: string | null
+          clip_index: number
+          clip_path: string | null
+          completed_at: string | null
+          created_at: string
+          credit_cost: number | null
+          credit_ledger_id: string | null
+          error_code: string | null
+          error_message: string | null
+          estimated_duration_ms: number | null
+          failed_at: string | null
+          id: string
+          input_media_object_id: string | null
+          is_preview: boolean | null
+          lease_at: string | null
+          logs: Json | null
+          max_retries: number
+          metadata: Json | null
+          next_retry_at: string | null
+          org_id: string | null
+          output_id: string | null
+          output_media_object_id: string | null
+          params: Json | null
+          progress: number
+          provider_job_id: string | null
+          provider_model: string | null
+          provider_name: string | null
+          quality_tier: string | null
+          retry_count: number
+          started_at: string | null
+          status: string
+          submitted_at: string | null
+          type: string
+          updated_at: string
+          user_id: string
+          video_job_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "render_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       deduct_credits: {
         Args: {
           p_amount: number
@@ -4420,6 +4499,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      fail_video_job: {
+        Args: { p_error: string; p_job: string }
+        Returns: boolean
       }
       get_credits_remaining: { Args: { p_user_id: string }; Returns: number }
       get_user_role: { Args: { p_user_id: string }; Returns: string }
@@ -4443,6 +4526,16 @@ export type Database = {
           p_reference_id?: string
           p_reference_type?: string
           p_user_id: string
+        }
+        Returns: Json
+      }
+      start_video_job: {
+        Args: {
+          p_clips: Json
+          p_credits: number
+          p_job: Json
+          p_request: string
+          p_user: string
         }
         Returns: Json
       }
