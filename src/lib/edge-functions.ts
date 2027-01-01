@@ -50,6 +50,3 @@ export const accountLifecycle = (action: string, params?: Record<string, unknown
 
 export const processTrainingJob = (action: string, params?: Record<string, unknown>) =>
   callEdgeFunction("process-training-job", { action, ...params });
-
-export const publishPosts = (action: string, params?: Record<string, unknown>) =>
-  callEdgeFunction("publish-posts", { action, ...params });

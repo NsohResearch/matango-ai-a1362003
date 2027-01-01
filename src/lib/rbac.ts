@@ -24,7 +24,7 @@ export const SYSTEM_STEP_VISIBILITY: Record<number, NavVisibility> = {
   2: { minRole: "user" },       // Campaign Blueprint
   3: { minRole: "user" },       // Campaign Factory
   4: { minRole: "user" },       // Video Studio
-  5: { minRole: "user" },       // Asset Gallery
+  5: { minRole: "user" },       // Asset Library
   6: { minRole: "user" },       // AAO & Automation
   7: { minRole: "user" },       // Publish & Schedule
   8: { minRole: "admin" },      // Scale & Customize (admin+)

@@ -23,6 +23,7 @@ export interface VideoRequest {
   influencer_id?: string | null;
   script_id?: string | null;
   project_id?: string | null;
+  workflow_id?: string | null;
   image_paths?: string[];
   audio_path?: string | null;
   audio_mode?: "speak" | "soundtrack" | null;
@@ -107,6 +108,7 @@ export function useStudioVideos() {
       await qc.invalidateQueries({ queryKey: ["video-jobs"] });
       if (!result.open) {
         qc.invalidateQueries({ queryKey: ["assets"] });
+        qc.invalidateQueries({ queryKey: ["workflow-pipeline"] });
         qc.invalidateQueries({ queryKey: ["profile"] });
       }
       return result;

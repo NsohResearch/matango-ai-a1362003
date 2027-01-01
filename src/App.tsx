@@ -35,7 +35,7 @@ import {
   BrandBrain, InfluencerStudio, VideoStudio, VideoStudioPro,
   CampaignFactory, Campaigns, CampaignDetail, Schedule,
   AnalyticsHub, ABTesting, Templates, TemplateMarketplace,
-  Leads, SocialConnections, VideoScripts, Brands, WhiteLabel,
+  Leads, SocialConnections, SocialCallback, VideoScripts, Brands, WhiteLabel,
   Team, Notifications, AccountSettings, CreateInfluencer,
   CreateInfluencerPro, GenerationWorkspace, Chat, Discover,
   InfluencerDetail, AAOGlossary, AAOStudioPage, AIProvidersPage,
@@ -131,6 +131,8 @@ const App = () => (
             <Route path="/campaigns/:id" element={<P><CampaignDetail /></P>} />
             <Route path="/schedule" element={<P><Schedule /></P>} />
             <Route path="/social-connections" element={<P><SocialConnections /></P>} />
+            <Route path="/social-callback" element={<P><SocialCallback /></P>} />
+            <Route path="/scheduler" element={<Navigate to="/schedule" replace />} />
 
             {/* Roofing customers: shows its own sign-up when signed out */}
             <Route path="/portal/roofing" element={<RoofingPortal />} />

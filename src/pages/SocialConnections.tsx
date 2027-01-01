@@ -1,144 +1,91 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/DashboardLayout";
-import { Globe, Plus, Loader2, Check, X, RefreshCw, AlertCircle } from "lucide-react";
-import { useSocialConnections, useConnectSocial, useDisconnectSocial } from "@/hooks/useData";
+import { AlertTriangle, CheckCircle2, Facebook, Globe, Instagram, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import DashboardLayout from "@/components/DashboardLayout";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
-const PLATFORMS = [
-  { id: "instagram", name: "Instagram", icon: "📸", color: "from-pink-500 to-purple-500" },
-  { id: "tiktok", name: "TikTok", icon: "🎵", color: "from-cyan-500 to-teal-500" },
-  { id: "linkedin", name: "LinkedIn", icon: "💼", color: "from-blue-500 to-blue-700" },
-  { id: "twitter", name: "X (Twitter)", icon: "𝕏", color: "from-gray-500 to-gray-700" },
-  { id: "youtube", name: "YouTube", icon: "▶️", color: "from-red-500 to-red-700" },
-  { id: "facebook", name: "Facebook", icon: "📘", color: "from-blue-600 to-blue-800" },
-];
+import { useSocialConnections } from "@/hooks/useData";
+import { useCanPublish, useDisconnectChannel, useMetaReady } from "@/hooks/usePublishing";
+import { callEdgeFunction } from "@/lib/edge-functions";
+import { channelName, LATER_CHANNELS } from "@/lib/publishing";
 
 const SocialConnectionsPage = () => {
-  const { data: connections, isLoading } = useSocialConnections();
-  const connectMutation = useConnectSocial();
-  const disconnectMutation = useDisconnectSocial();
-  const [connectDialog, setConnectDialog] = useState<string | null>(null);
-  const [username, setUsername] = useState("");
+  // Returning from Facebook's window refreshes the list.
+  const { data: channels, isLoading, refetch } = useSocialConnections();
+  const { data: ready, isLoading: checking, isError: checkFailed } = useMetaReady();
+  const canPublish = useCanPublish();
+  const disconnect = useDisconnectChannel();
+  const [leaving, setLeaving] = useState<{ id: string; name: string } | null>(null);
+  const [opening, setOpening] = useState(false);
 
-  const getConnection = (platformId: string) =>
-    connections?.find((c) => c.platform === platformId);
-
-  const handleConnect = () => {
-    if (!connectDialog) return;
-    connectMutation.mutate(
-      { platform: connectDialog, platform_username: username || undefined },
-      { onSuccess: () => { setConnectDialog(null); setUsername(""); } }
-    );
-  };
-
-  const handleDisconnect = (connectionId: string) => {
-    if (confirm("Disconnect this platform?")) {
-      disconnectMutation.mutate(connectionId);
+  const connect = async () => {
+    // Opened inside the click so the browser does not block it.
+    const popup = window.open("", "matango-channel", "width=680,height=760");
+    if (!popup) return void toast.error("Your browser blocked the Facebook window. Allow pop-ups for Matango and try again.");
+    setOpening(true);
+    try {
+      const { url } = await callEdgeFunction("social-connect", { action: "start", origin: window.location.origin });
+      popup.location.href = url;
+      const check = window.setInterval(() => { if (popup.closed) { window.clearInterval(check); void refetch(); } }, 1000);
+    } catch (e) {
+      popup.close();
+      toast.error(e instanceof Error ? e.message : "Facebook could not be opened.");
+    } finally {
+      setOpening(false);
     }
   };
 
-  const selectedPlatform = PLATFORMS.find(p => p.id === connectDialog);
-
   return (
     <DashboardLayout>
-      <div className="p-6 lg:p-8 max-w-4xl">
-        <div className="mb-6">
-          <h1 className="font-display text-3xl font-bold flex items-center gap-2">
-            <Globe className="h-8 w-8 text-primary" /> Social Connections
-          </h1>
-          <p className="mt-1 text-muted-foreground">Connect your social media accounts for publishing.</p>
-        </div>
+      <div className="max-w-4xl space-y-8 p-4 sm:p-6 lg:p-8">
+        <header>
+          <h1 className="flex items-center gap-2 font-display text-3xl font-bold"><Globe className="h-8 w-8 text-primary" /> Channels</h1>
+          <p className="mt-1 text-muted-foreground">Connect the accounts Scheduler publishes to.</p>
+        </header>
 
-        <div className="glass-card rounded-xl p-4 mb-6 flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-accent shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-medium">Demo Mode</p>
-            <p className="text-xs text-muted-foreground">Full OAuth integration requires platform app credentials. Connections are simulated for demonstration.</p>
+        <section className="glass-card rounded-xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className="flex gap-1 text-primary"><Facebook className="h-7 w-7" /><Instagram className="h-7 w-7" /></span>
+              <div>
+                <h2 className="font-medium">Facebook and Instagram</h2>
+                <p className="text-sm text-muted-foreground">Facebook Pages, and Instagram professional accounts linked to them.</p>
+              </div>
+            </div>
+            {canPublish && <Button onClick={() => void connect()} disabled={!ready || opening}>{(opening || checking) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{channels?.length ? "Add or reconnect" : "Connect"}</Button>}
           </div>
-        </div>
+          {!checking && !ready && <p className="mt-4 rounded-lg bg-accent/10 p-3 text-sm">{checkFailed ? "We could not check this connection. Refresh the page to try again." : "Matango’s own Meta app still has to be set up before anyone can sign in here. Nothing can be published until then."}</p>}
+        </section>
 
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-        ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
-            {PLATFORMS.map((platform) => {
-              const conn = getConnection(platform.id);
-              return (
-                <div key={platform.id} className="glass-card rounded-xl p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${platform.color} flex items-center justify-center text-lg`}>
-                        {platform.icon}
-                      </div>
-                      <div>
-                        <h3 className="font-medium text-sm">{platform.name}</h3>
-                        {conn ? (
-                          <p className="text-xs text-muted-foreground">@{conn.platform_username || "connected"}</p>
-                        ) : (
-                          <p className="text-xs text-muted-foreground">Not connected</p>
-                        )}
-                      </div>
-                    </div>
-                    {conn ? (
-                      <Check className="h-5 w-5 text-primary" />
-                    ) : (
-                      <X className="h-5 w-5 text-muted-foreground/30" />
-                    )}
+        <section>
+          <h2 className="mb-3 font-display text-xl">Connected</h2>
+          {isLoading ? <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Loading channels" /> : channels?.length ? (
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+              {channels.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-4 p-4">
+                  {c.platform === "instagram" ? <Instagram className="h-5 w-5" aria-hidden /> : <Facebook className="h-5 w-5" aria-hidden />}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{c.platform_username}</p>
+                    <p className={`flex items-center gap-1.5 text-sm ${c.is_valid ? "text-muted-foreground" : "text-destructive"}`}>
+                      {c.is_valid ? <><CheckCircle2 className="h-4 w-4 text-primary" aria-hidden /> {channelName(c.platform)}, ready to publish</> : <><AlertTriangle className="h-4 w-4" aria-hidden /> {channelName(c.platform)} needs to be reconnected</>}
+                    </p>
                   </div>
-                  {conn ? (
-                    <div className="flex gap-2">
-                      <button onClick={() => { setConnectDialog(platform.id); setUsername(conn.platform_username || ""); }}
-                        className="flex-1 px-3 py-2 rounded-lg bg-secondary text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center justify-center gap-1">
-                        <RefreshCw className="h-3 w-3" /> Reconnect
-                      </button>
-                      <button onClick={() => handleDisconnect(conn.id)}
-                        disabled={disconnectMutation.isPending}
-                        className="px-3 py-2 rounded-lg bg-destructive/10 text-xs font-medium text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50">
-                        Disconnect
-                      </button>
-                    </div>
-                  ) : (
-                    <button onClick={() => { setConnectDialog(platform.id); setUsername(""); }}
-                      className="w-full px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-1">
-                      <Plus className="h-3 w-3" /> Connect
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                  {canPublish && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setLeaving({ id: c.id, name: `${channelName(c.platform)} ${c.platform_username}` })}>Disconnect</Button>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">No channels connected yet.</p>}
+        </section>
+
+        <p className="text-sm text-muted-foreground">Not available yet: {LATER_CHANNELS.join(", ")}.</p>
       </div>
 
-      <Dialog open={!!connectDialog} onOpenChange={(open) => !open && setConnectDialog(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {selectedPlatform && <span className="text-lg">{selectedPlatform.icon}</span>}
-              Connect {selectedPlatform?.name}
-            </DialogTitle>
-            <DialogDescription>
-              Enter your {selectedPlatform?.name} username to simulate the connection. Full OAuth will be available in a future update.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium mb-1 block">Username</label>
-              <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={`@your_${connectDialog}_handle`} />
-            </div>
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setConnectDialog(null)}>Cancel</Button>
-              <Button onClick={handleConnect} disabled={connectMutation.isPending}>
-                {connectMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-                Connect
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AlertDialog open={!!leaving} onOpenChange={(open) => !open && setLeaving(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Disconnect {leaving?.name}?</AlertDialogTitle><AlertDialogDescription>Posts waiting for this channel will be cancelled. Posts already published stay online.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Keep it</AlertDialogCancel><AlertDialogAction onClick={() => leaving && disconnect.mutate(leaving.id)}>Disconnect</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 };

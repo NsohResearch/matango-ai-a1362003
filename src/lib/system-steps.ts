@@ -16,7 +16,7 @@ export const SYSTEM_STEPS: SystemStep[] = [
   { id: 2, title: "Campaign Blueprint", short: "Blueprint", route: "/campaign-factory", icon: Megaphone },
   { id: 3, title: "Campaign Factory", short: "Factory", route: "/video-scripts", icon: Layers },
   { id: 4, title: "Video Studio", short: "Video", route: "/video-studio", icon: Video },
-  { id: 5, title: "Asset Gallery", short: "Assets", route: "/asset-library", icon: Library },
+  { id: 5, title: "Asset Library", short: "Assets", route: "/asset-library", icon: Library },
   { id: 6, title: "AAO & Automation", short: "AAO", route: "/aao-studio", icon: Zap },
   { id: 7, title: "Publish & Schedule", short: "Publish", route: "/schedule", icon: Calendar },
   { id: 8, title: "Scale & Customize", short: "Scale", route: "/white-label", icon: Settings },

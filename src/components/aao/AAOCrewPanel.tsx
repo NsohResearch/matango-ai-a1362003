@@ -4,14 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowDownToLine,
-  ArrowUpFromLine,
   CheckCircle2,
-  Clock3,
   ExternalLink,
   FileJson,
   Film,
   Loader2,
-  Play,
+  RefreshCw,
   Save,
   ShieldAlert,
   Trash2,
@@ -22,7 +20,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useBrandBrains, useUserRoles, useVideoScripts } from "@/hooks/useData";
+import { useRefreshResults, useWorkflowPipeline } from "@/hooks/usePublishing";
+import { useStudioVideos } from "@/hooks/useVideoStudio";
+import { addToLibrary, fileKey } from "@/lib/library-upload";
 import { canAccess } from "@/lib/rbac";
+import WorkflowCard from "@/components/aao/WorkflowCard";
 import {
   buildAAOCrewWorkflow,
   getAAOCrewReferenceImage,
@@ -31,6 +33,7 @@ import {
   aaoCrewAspectRatios,
   aaoCrewFileName,
   parseMatangoScenes,
+  returnedMedia,
   summarizeAAOCrewReturn,
   type AAOCrewAspectRatio,
   type AAOCrewFile,
@@ -56,7 +59,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 
 const MAX_RETURN_FILE_BYTES = 250 * 1024 * 1024;
@@ -107,17 +109,6 @@ function workflowDefinition(row: WorkflowRow): AAOCrewFile {
   return definition;
 }
 
-function resultSummary(value: Json): Partial<AAOCrewReturnSummary> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  return value as unknown as Partial<AAOCrewReturnSummary>;
-}
-
-function statusBadge(status: string) {
-  if (status === "returned") return <Badge className="gap-1"><CheckCircle2 className="h-3 w-3" /> Returned</Badge>;
-  if (status === "exported") return <Badge variant="secondary" className="gap-1"><ArrowUpFromLine className="h-3 w-3" /> Handed off</Badge>;
-  return <Badge variant="outline" className="gap-1"><Clock3 className="h-3 w-3" /> Draft</Badge>;
-}
-
 export default function AAOCrewPanel() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -143,7 +134,7 @@ export default function AAOCrewPanel() {
   const [negativePrompt, setNegativePrompt] = useState("blurry, low quality, distorted anatomy, extra fingers, warped objects, unreadable text, watermark");
   const [activeWorkflow, setActiveWorkflow] = useState<WorkflowRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkflowRow | null>(null);
-  const [notice, setNotice] = useState<Notice>({ type: "info", text: "Choose a script, save the handoff, then download it for the 26Flow extension." });
+  const [notice, setNotice] = useState<Notice>({ type: "info", text: "Choose a script and save the workflow. You can then make its video here or in Muse.ai." });
 
   const workflowsQuery = useQuery({
     queryKey: ["museflow-workflows", user?.id],
@@ -159,11 +150,20 @@ export default function AAOCrewPanel() {
     },
   });
 
+  const pipeline = useWorkflowPipeline();
+  const refreshResults = useRefreshResults();
+  // Keeps videos made here moving while the page is open.
+  useStudioVideos();
+
   const selectedScript = scripts.find((script) => script.id === scriptId);
   const selectedBrand = brands.find((brand) => brand.id === brandId);
   const scenes = useMemo(() => parseMatangoScenes(selectedScript?.scenes), [selectedScript?.scenes]);
 
-  const invalidateWorkflows = () => queryClient.invalidateQueries({ queryKey: ["museflow-workflows", user?.id] });
+  const invalidateWorkflows = () => {
+    void queryClient.invalidateQueries({ queryKey: ["museflow-workflows", user?.id] });
+    void queryClient.invalidateQueries({ queryKey: ["workflow-pipeline"] });
+    void queryClient.invalidateQueries({ queryKey: ["workflow-titles"] });
+  };
 
   const logActivity = async (action: string, description: string, workflowId: string) => {
     if (!user) return;
@@ -211,9 +211,9 @@ export default function AAOCrewPanel() {
     },
     onSuccess: (workflow) => {
       setActiveWorkflow(workflow);
-      setNotice({ type: "success", text: "Workflow saved. Download the file and import it into the 26Flow extension to start generation." });
+      setNotice({ type: "success", text: "Workflow saved. Use Make video in Matango in your list, or download it for the 26Flow extension." });
       invalidateWorkflows();
-      void logActivity("museflow.saved", `Saved AAOCrew handoff: ${workflow.title}`, workflow.id);
+      void logActivity("museflow.saved", `Saved AAOCrew workflow: ${workflow.title}`, workflow.id);
     },
     onError: (error) => {
       console.error("AAOCrew save failed", error);
@@ -232,30 +232,45 @@ export default function AAOCrewPanel() {
     },
     onSuccess: (workflow) => {
       invalidateWorkflows();
-      void logActivity("museflow.exported", `Downloaded AAOCrew handoff: ${workflow.title}`, workflow.id);
+      void logActivity("museflow.exported", `Downloaded AAOCrew workflow: ${workflow.title}`, workflow.id);
     },
     onError: (error) => console.error("AAOCrew export status failed", error),
   });
 
   const returnMutation = useMutation({
-    mutationFn: async ({ workflow, summary }: { workflow: WorkflowRow; summary: AAOCrewReturnSummary }) => {
+    mutationFn: async ({ workflow, file }: { workflow: WorkflowRow; file: File }) => {
+      const parsed: unknown = JSON.parse(await file.text());
+      const summary: AAOCrewReturnSummary = summarizeAAOCrewReturn(parsed);
+      const { media, notIncluded } = returnedMedia(parsed);
+      let added = 0;
+      for (const item of media) {
+        const blob = await (await fetch(item.dataUrl)).blob();
+        const result = await addToLibrary({
+          userId: user!.id, file: blob, title: `${workflow.title}: ${item.label}`.slice(0, 200), tags: ["aaocrew"], workflowId: workflow.id,
+          sourceKey: await fileKey(blob), metadata: { source: "26flow", node_id: item.nodeId },
+        });
+        if (result === "added") added++;
+      }
       const { error } = await supabase.from("museflow_workflows").update({
-        status: "returned",
-        returned_at: new Date().toISOString(),
-        result_summary: summary as unknown as Json,
+        status: "returned", returned_at: new Date().toISOString(), result_summary: summary as unknown as Json,
       }).eq("id", workflow.id).eq("user_id", user!.id);
       if (error) throw error;
-      return { workflow, summary };
+      return { workflow, added, found: media.length, notIncluded };
     },
-    onSuccess: ({ workflow, summary }) => {
-      setNotice({ type: "success", text: `Return checked: ${summary.generatedVideos} videos and ${summary.generatedImages} images contain generated media.` });
+    onSuccess: ({ workflow, added, found, notIncluded }) => {
+      const missing = notIncluded ? ` ${notIncluded} could not be read from the file. Download those from Muse.ai and use “Add a video or picture”.` : "";
+      setNotice(found || notIncluded
+        ? { type: added || found ? "success" : "error", text: `${added ? `${added} finished ${added === 1 ? "item is" : "items are"} in your Asset Library, waiting for approval.` : found ? "Everything in this file was already in your Asset Library." : "No finished media was inside this file."}${missing}` }
+        : { type: "error", text: "This file has no finished videos or pictures yet. Run the workflow in 26Flow first, then save it again." });
       invalidateWorkflows();
-      void logActivity("museflow.returned", `Checked returned AAOCrew workflow: ${workflow.title}`, workflow.id);
+      void queryClient.invalidateQueries({ queryKey: ["assets"] });
+      void logActivity("museflow.returned", `Brought in ${added} finished items: ${workflow.title}`, workflow.id);
     },
     onError: (error) => {
-      console.error("AAOCrew return update failed", error);
-      setNotice({ type: "error", text: "The return file was valid, but its status could not be saved. Try again." });
+      console.error("AAOCrew return failed", error);
+      setNotice({ type: "error", text: error instanceof SyntaxError ? "This is not a 26Flow file. Choose the file saved by the extension." : error instanceof Error ? error.message : "The finished file could not be brought in. Try again." });
     },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["workflow-pipeline"] }),
   });
 
   const deleteMutation = useMutation({
@@ -267,13 +282,13 @@ export default function AAOCrewPanel() {
     onSuccess: (workflow) => {
       if (activeWorkflow?.id === workflow.id) setActiveWorkflow(null);
       setDeleteTarget(null);
-      setNotice({ type: "success", text: "The saved handoff was deleted. Files already downloaded to your device are unchanged." });
+      setNotice({ type: "success", text: "The workflow was deleted." });
       invalidateWorkflows();
-      void logActivity("museflow.deleted", `Deleted AAOCrew handoff: ${workflow.title}`, workflow.id);
+      void logActivity("museflow.deleted", `Deleted AAOCrew workflow: ${workflow.title}`, workflow.id);
     },
     onError: (error) => {
       console.error("AAOCrew delete failed", error);
-      toast.error("The saved handoff could not be deleted.");
+      toast.error("The workflow could not be deleted.");
     },
   });
 
@@ -339,31 +354,24 @@ export default function AAOCrewPanel() {
     }
   };
 
-  const handleReturnFile = async (file: File | undefined) => {
+  const handleReturnFile = (file: File | undefined) => {
     const workflow = workflowsQuery.data?.find((item) => item.id === importTargetRef.current);
     importTargetRef.current = null;
     if (!file || !workflow) return;
     if (file.size > MAX_RETURN_FILE_BYTES) {
-      setNotice({ type: "error", text: "The return file is over 250 MB. Remove embedded media in the 26Flow extension, save a lighter workflow, and try again." });
+      setNotice({ type: "error", text: "The return file is over 250 MB. Download the videos from Muse.ai and use “Add a video or picture” instead." });
       return;
     }
-    try {
-      const parsed: unknown = JSON.parse(await file.text());
-      const summary = summarizeAAOCrewReturn(parsed);
-      returnMutation.mutate({ workflow, summary });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "The return file could not be read.";
-      setNotice({ type: "error", text: message });
-    }
+    returnMutation.mutate({ workflow, file });
   };
 
   return (
     <div className="space-y-6">
       <Alert>
         <Workflow className="h-4 w-4" />
-        <AlertTitle>AAOCrew workflow handoff</AlertTitle>
+        <AlertTitle>From script to published post</AlertTitle>
         <AlertDescription>
-          Matango prepares and tracks the workflow. Muse.ai cannot run inside another website, so open it in its own browser tab or window and sign in. Generation starts only after you import the file into the 26Flow extension and run it there.
+          Finished content goes to the Asset Library for your approval. Scheduler then publishes it, and the results come back here.
         </AlertDescription>
       </Alert>
 
@@ -381,6 +389,48 @@ export default function AAOCrewPanel() {
           <AlertDescription>{notice.text}</AlertDescription>
         </Alert>
       </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <CardTitle>Your workflows <span className="ml-1 font-normal text-muted-foreground">({workflowsQuery.data?.length || 0})</span></CardTitle>
+              <CardDescription>Where each workflow stands, from content to results.</CardDescription>
+            </div>
+            <Button size="sm" variant="outline" disabled={refreshResults.isPending} onClick={() => refreshResults.mutate()}><RefreshCw className={`mr-2 h-4 w-4 ${refreshResults.isPending ? "animate-spin" : ""}`} /> Refresh results</Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {workflowsQuery.isLoading ? (
+            <div className="space-y-3" aria-label="Loading resources"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+          ) : workflowsQuery.isError ? (
+            <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertTitle>Workflows unavailable</AlertTitle><AlertDescription>Your workflows could not be loaded. Refresh the page and try again.</AlertDescription></Alert>
+          ) : !workflowsQuery.data?.length ? (
+            <div className="rounded-lg border border-dashed py-10 text-center">
+              <FileJson className="mx-auto mb-3 h-9 w-9 text-muted-foreground" />
+              <h3 className="font-semibold">No AAOCrew workflows yet</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Save your first workflow below.</p>
+            </div>
+          ) : (
+            <ul className="space-y-4">
+              {workflowsQuery.data.map((workflow) => (
+                <WorkflowCard
+                  key={workflow.id}
+                  workflow={workflow}
+                  script={scripts.find((script) => script.id === workflow.script_id)}
+                  pipeline={pipeline.data?.get(workflow.id)}
+                  canEdit={canEdit && workflow.user_id === user?.id}
+                  importing={returnMutation.isPending && returnMutation.variables?.workflow.id === workflow.id}
+                  onLoad={() => loadWorkflow(workflow)}
+                  onDownload={() => downloadWorkflow(workflow)}
+                  onImport={() => startReturnImport(workflow)}
+                  onDelete={() => setDeleteTarget(workflow)}
+                />
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr]">
         <Card>
@@ -456,7 +506,7 @@ export default function AAOCrewPanel() {
                   <Label htmlFor="museflow-reference">Character reference image</Label>
                   <Badge variant="secondary">Recommended</Badge>
                 </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">Upload one clear image of the person. Matango embeds it in the handoff and connects it to every image and video scene.</p>
+                <p className="text-xs leading-relaxed text-muted-foreground">Upload one clear image of the person. It keeps the same person in every scene.</p>
                 <Input id="museflow-reference" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void handleReferenceFile(event.target.files?.[0])} />
                 {referencePending && <p className="text-sm text-muted-foreground">Preparing reference image…</p>}
                 {referenceImage && (
@@ -502,7 +552,7 @@ export default function AAOCrewPanel() {
 
               {!scriptsLoading && scripts.length === 0 && (
                 <div className="rounded-lg border border-dashed p-6 text-center">
-                  <p className="mb-3 text-sm text-muted-foreground">Create a scene-ready script before preparing a AAOCrew handoff.</p>
+                  <p className="mb-3 text-sm text-muted-foreground">Create a scene-ready script before preparing an AAOCrew workflow.</p>
                   <Button asChild variant="outline"><Link to="/video-scripts">Create a script</Link></Button>
                 </div>
               )}
@@ -521,15 +571,15 @@ export default function AAOCrewPanel() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Run the handoff</CardTitle>
-            <CardDescription>Four steps connect Matango’s preparation to the 26Flow extension’s browser-based generation.</CardDescription>
+            <CardTitle>How it works</CardTitle>
+            <CardDescription>AAOCrew follows each workflow through to its results.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             {[
-              ["1", "Save and download", "Matango writes a reusable 26Flow JSON file with scenes, prompts, references, and timeline order."],
-              ["2", "Import into the 26Flow extension", "Open the extension, choose Import workflow, and select the downloaded file."],
-              ["3", "Run in Muse.ai", "Keep the signed-in Muse.ai chat open in its own tab or window. Review the generation order, then run the selected nodes."],
-              ["4", "Bring back the result", "Use Save workflow in the 26Flow extension, then Check return here to record generated asset counts."],
+              ["1", "Save the workflow", "Your script, look and main person are kept together."],
+              ["2", "Make the content", "Choose Make video in Matango. Or download the file, run it in Muse.ai with the 26Flow extension, and import the finished file."],
+              ["3", "Approve it", "Finished content waits in the Asset Library. Nothing is published without your approval."],
+              ["4", "Schedule it", "Pick the channels and time in Scheduler. Results return to the workflow here."],
             ].map(([number, heading, body]) => (
               <div key={number} className="flex gap-3">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{number}</span>
@@ -540,68 +590,23 @@ export default function AAOCrewPanel() {
               <Button asChild variant="outline" className="flex-1"><a href={AAOCREW_INSTALL_URL} target="_blank" rel="noreferrer"><ArrowDownToLine className="mr-2 h-4 w-4" /> Install 26Flow extension</a></Button>
               <Button asChild variant="outline" className="flex-1"><a href={MUSE_AI_URL} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Open Muse.ai in new tab</a></Button>
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">If Muse.ai says “refused to connect” or shows ERR_BLOCKED_BY_RESPONSE, it was opened inside another page. Open https://muse.ai directly in a normal browser tab instead. Muse.ai controls generation availability and output settings; returned media stays in the external extension.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">If Muse.ai says “refused to connect” or shows ERR_BLOCKED_BY_RESPONSE, it was opened inside another page. Open https://muse.ai directly in a normal browser tab instead. Muse.ai controls generation availability and output settings; you run it there yourself.</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Saved handoffs <span className="ml-1 font-normal text-muted-foreground">({workflowsQuery.data?.length || 0})</span></CardTitle>
-          <CardDescription>Re-download a workflow, load its settings, or check the file returned by the 26Flow extension.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {workflowsQuery.isLoading ? (
-            <div className="space-y-3" aria-label="Loading resources"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
-          ) : workflowsQuery.isError ? (
-            <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertTitle>Workflow history unavailable</AlertTitle><AlertDescription>Saved handoffs could not be loaded. Refresh the page and try again.</AlertDescription></Alert>
-          ) : !workflowsQuery.data?.length ? (
-            <div className="rounded-lg border border-dashed py-10 text-center">
-              <FileJson className="mx-auto mb-3 h-9 w-9 text-muted-foreground" />
-              <h3 className="font-semibold">No AAOCrew handoffs yet</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Save your first prepared workflow above.</p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader><TableRow><TableHead>Workflow</TableHead><TableHead>Status</TableHead><TableHead>Scenes</TableHead><TableHead>Returned media</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {workflowsQuery.data.map((workflow) => {
-                  const summary = resultSummary(workflow.result_summary);
-                  const ownsWorkflow = workflow.user_id === user?.id;
-                  return (
-                    <TableRow key={workflow.id}>
-                      <TableCell><button type="button" className="text-left font-medium text-primary hover:underline" onClick={() => loadWorkflow(workflow)}>{workflow.title}</button><div className="mt-1 text-xs text-muted-foreground">{workflow.aspect_ratio} · {new Date(workflow.updated_at).toLocaleDateString()}</div></TableCell>
-                      <TableCell>{statusBadge(workflow.status)}</TableCell>
-                      <TableCell>{workflow.scene_count}</TableCell>
-                      <TableCell>{workflow.status === "returned" ? <span>{Number(summary.generatedVideos || 0)} videos · {Number(summary.generatedImages || 0)} images</span> : <span className="text-muted-foreground">Not checked</span>}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <Button type="button" size="sm" variant="outline" onClick={() => downloadWorkflow(workflow)}><ArrowDownToLine className="mr-1 h-3.5 w-3.5" /> Download</Button>
-                          {canEdit && ownsWorkflow && <Button type="button" size="sm" variant="outline" onClick={() => startReturnImport(workflow)} disabled={returnMutation.isPending}><Play className="mr-1 h-3.5 w-3.5" /> Check return</Button>}
-                          {canEdit && ownsWorkflow && <Button type="button" size="icon" variant="ghost" aria-label={`Delete ${workflow.title}`} onClick={() => setDeleteTarget(workflow)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" aria-label="AAOCrew return file" onChange={(event) => void handleReturnFile(event.target.files?.[0])} />
+      <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" aria-label="AAOCrew return file" onChange={(event) => handleReturnFile(event.target.files?.[0])} />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{deleteTarget?.title}”?</AlertDialogTitle>
-            <AlertDialogDescription>This removes the saved handoff and its returned-run summary from Matango. Downloaded files and media in the external extension are not deleted.</AlertDialogDescription>
+            <AlertDialogDescription>This removes the workflow and its progress view. Its content stays in your Asset Library, and scheduled posts still go out.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget)} disabled={deleteMutation.isPending}>
-              {deleteMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />} Delete handoff
+              {deleteMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />} Delete workflow
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

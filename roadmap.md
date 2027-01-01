@@ -22,9 +22,13 @@
 - [ ] 1 Influencer Studio: create portraits; "training" only stores pictures.
 - [ ] 2 Campaign Blueprint: campaign page that shows the generated posts; use the campaign's own brand.
 - [ ] 3 Campaign Factory: link scripts to brand, influencer and campaign; current model.
-- [ ] 5 Asset Gallery: "Send to Scheduler" opens a missing page; tags and search by meaning.
+- [x] 5 Asset Library: approval, and a working path to Scheduler.
+- [ ] 5 Asset Library: tags and search by meaning.
 - [ ] 6 AAO & Automation: "Put to Work" does nothing; real assignments and history.
-- [ ] 7 Publish & Schedule: single posts fail to save, batch posts are never picked up, accounts are simulated, metrics never reach Analytics. Posting route waits on the user.
+- [x] 7 Publish & Schedule: choose approved content, channels and time; publish to Facebook and Instagram; results return to AAOCrew and Analytics.
+- [ ] 7 Switch on Facebook and Instagram: waits on the user's Meta app (App ID, App Secret, return address https://matango.ai/social-callback), then a real test post; Meta must review the app before other businesses can connect.
+- [ ] 7 TikTok, YouTube, LinkedIn and X: waits on the user choosing the next network and its developer account.
 - [ ] 8 Scale & Customize: invites and domain checks do nothing; invites by email need an email domain.
 - [ ] 9 Ka'h guide: no memory within a chat, no account knowledge, open to signed-out visitors.
-- [ ] Across phases: publish-posts and collect-metrics accept callers who are not signed in; writing and pictures never stop at zero credits.
+- [x] Publishing and results services refuse callers who are not signed in.
+- [ ] Across phases: writing and pictures never stop at zero credits.

@@ -217,11 +217,11 @@ serve(async (req) => {
           scheduled_for: hardDeleteDate.toISOString(),
         });
 
-        // Revoke social connections
+        // Revoke social connections: the access keys are deleted with them
         await supabaseAdmin
           .from("social_connections")
-          .update({ access_token_encrypted: null, refresh_token_encrypted: null })
-          .eq("org_id", orgId);
+          .delete()
+          .eq("user_id", user.id);
 
         // Cancel scheduled posts
         await supabaseAdmin

@@ -29,6 +29,20 @@
       "when": 1798760867295,
       "tag": "0003_native_video_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798764942158,
+      "tag": "0004_aaocrew_publishing_loop",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798765096504,
+      "tag": "0005_retire_open_publishing_schedules",
+      "breakpoints": true
     }
   ]
 }

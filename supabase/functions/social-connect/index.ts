@@ -1,229 +1,89 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Connects a person's own Facebook Pages and Instagram accounts.
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3.25.76";
+import { json, signedInUser } from "../_shared/caller.ts";
+import { ChannelError, graph, META_SCOPES } from "../_shared/channels.ts";
+import { encrypt, readState, signState } from "../_shared/secretBox.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+const ORIGINS = [
+  "https://matango.ai", "https://www.matango.ai", "https://matango-ai.lovable.app",
+  "https://id-preview--20a37c30-ab89-4bf5-95c9-8a92e8412fae.lovable.app",
+];
+const Body = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("status") }),
+  z.object({ action: z.literal("start"), origin: z.string() }),
+  z.object({ action: z.literal("finish"), code: z.string().min(1).max(2000), state: z.string().min(1).max(2000) }),
+  z.object({ action: z.literal("disconnect"), connection_id: z.string().uuid() }),
+]);
 
-/**
- * Social platform OAuth connection manager.
- * Actions: initiate, callback, disconnect, list
- */
+const redirectUri = (origin: string) => `${origin}/social-callback`;
+
+async function finish(admin: SupabaseClient, user: string, code: string, origin: string, app: { id: string; secret: string }) {
+  const short = await graph("oauth/access_token", "", { client_id: app.id, client_secret: app.secret, redirect_uri: redirectUri(origin), code });
+  const long = await graph("oauth/access_token", "", { grant_type: "fb_exchange_token", client_id: app.id, client_secret: app.secret, fb_exchange_token: short.access_token });
+  // Keys for Pages made from a long-lived sign-in do not expire on their own.
+  const pages = await graph("me/accounts", long.access_token, { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "100" });
+  // deno-lint-ignore no-explicit-any
+  const channels = (pages.data ?? []).filter((p: any) => p.access_token).flatMap((p: any) => [
+    { platform: "facebook", id: p.id, name: p.name, token: p.access_token },
+    ...(p.instagram_business_account ? [{ platform: "instagram", id: p.instagram_business_account.id, name: p.instagram_business_account.username, token: p.access_token }] : []),
+  ]);
+  for (const c of channels) {
+    const { data, error } = await admin.from("social_connections").upsert({
+      user_id: user, platform: c.platform, platform_user_id: c.id, platform_username: c.name, is_valid: true, last_error: null,
+      scopes: META_SCOPES, last_verified_at: new Date().toISOString(),
+    }, { onConflict: "user_id,platform,platform_user_id" }).select("id").single();
+    if (error) throw new Error(error.message);
+    const saved = await admin.from("social_connection_tokens").upsert({ connection_id: data.id, token_ciphertext: await encrypt(c.token), updated_at: new Date().toISOString() });
+    if (saved.error) throw new Error(saved.error.message);
+  }
+  return channels.map((c: { platform: string; name: string }) => ({ platform: c.platform, name: c.name }));
+}
+
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const user = await signedInUser(req, admin);
+    if (!user) return json({ error: "Please sign in." }, 401);
+    const parsed = Body.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return json({ error: "Invalid request", fields: parsed.error.flatten().fieldErrors }, 400);
+    const b = parsed.data;
+    const app = { id: Deno.env.get("META_APP_ID") ?? "", secret: Deno.env.get("META_APP_SECRET") ?? "" };
+    const ready = !!app.id && !!app.secret;
+    if (b.action === "status") return json({ meta: ready });
+
+    const { data: readOnly } = await admin.rpc("has_role", { _user_id: user, _role: "read_only" });
+    if (readOnly) return json({ error: "You have read-only access. Ask your administrator to change channels." }, 403);
+
+    if (b.action === "disconnect") {
+      const { data: mine } = await admin.from("social_connections").select("id").eq("id", b.connection_id).eq("user_id", user).maybeSingle();
+      if (!mine) return json({ error: "That channel was not found." }, 404);
+      const stopped = await admin.from("social_posts").update({ status: "cancelled", error_message: "Cancelled because the channel was disconnected." }).eq("connection_id", mine.id).eq("status", "scheduled");
+      if (stopped.error) throw new Error(stopped.error.message);
+      const { error } = await admin.from("social_connections").delete().eq("id", mine.id);
+      if (error) throw new Error(error.message);
+      return json({ ok: true });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceKey);
-
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (!ready) return json({ error: "Facebook and Instagram sign-in is not switched on yet." }, 503);
+    if (b.action === "start") {
+      if (!ORIGINS.includes(b.origin)) return json({ error: "Open Matango at matango.ai to connect a channel." }, 400);
+      const url = new URL("https://www.facebook.com/v26.0/dialog/oauth");
+      url.search = new URLSearchParams({
+        client_id: app.id, redirect_uri: redirectUri(b.origin), response_type: "code", scope: META_SCOPES.join(","),
+        state: await signState({ user, origin: b.origin, expires: Date.now() + 15 * 60_000 }),
+      }).toString();
+      return json({ url: url.toString() });
     }
-
-    const body = await req.json();
-    const { action } = body;
-    const baseUrl = Deno.env.get("MATANGO_BASE_URL") || "https://matango-ai.lovable.app";
-
-    if (action === "initiate") {
-      const { platform } = body;
-      const state = crypto.randomUUID();
-
-      // Store state for CSRF verification
-      await supabase.from("social_connections").upsert({
-        user_id: user.id,
-        platform,
-        status: "pending",
-        connection_metadata: { oauth_state: state },
-      }, { onConflict: "user_id,platform" });
-
-      let authorizationUrl: string;
-      const redirectUri = `${baseUrl}/api/social-callback`;
-
-      if (platform === "instagram") {
-        const appId = Deno.env.get("FACEBOOK_APP_ID");
-        if (!appId) throw new Error("Instagram not configured. FACEBOOK_APP_ID missing.");
-        authorizationUrl = `https://www.facebook.com/v19.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement&state=${state}&response_type=code`;
-      } else if (platform === "tiktok") {
-        const clientKey = Deno.env.get("TIKTOK_CLIENT_KEY");
-        if (!clientKey) throw new Error("TikTok not configured. TIKTOK_CLIENT_KEY missing.");
-        authorizationUrl = `https://www.tiktok.com/v2/auth/authorize/?client_key=${clientKey}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=user.info.basic,video.publish&response_type=code&state=${state}`;
-      } else if (platform === "youtube") {
-        const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID");
-        if (!clientId) throw new Error("YouTube not configured. GOOGLE_OAUTH_CLIENT_ID missing.");
-        authorizationUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly&response_type=code&state=${state}&access_type=offline&prompt=consent`;
-      } else {
-        throw new Error(`Unsupported platform: ${platform}`);
-      }
-
-      return new Response(JSON.stringify({ authorization_url: authorizationUrl, state }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-
-    } else if (action === "callback") {
-      const { platform, code, state } = body;
-      const redirectUri = `${baseUrl}/api/social-callback`;
-
-      // Verify CSRF state
-      const { data: conn } = await supabase.from("social_connections")
-        .select("id, connection_metadata")
-        .eq("user_id", user.id)
-        .eq("platform", platform)
-        .single();
-
-      if (!conn || (conn.connection_metadata as any)?.oauth_state !== state) {
-        return new Response(JSON.stringify({ error: "Invalid state parameter. Possible CSRF attack." }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      let accessToken: string, refreshToken: string | null = null, expiresIn: number | null = null;
-      let platformUserId: string | null = null, platformUsername: string | null = null;
-
-      if (platform === "instagram") {
-        // Exchange code for short-lived token
-        const tokenRes = await fetch("https://graph.facebook.com/v19.0/oauth/access_token", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: Deno.env.get("FACEBOOK_APP_ID")!,
-            client_secret: Deno.env.get("FACEBOOK_APP_SECRET")!,
-            code,
-            redirect_uri: redirectUri,
-          }),
-        });
-        const tokenData = await tokenRes.json();
-        if (tokenData.error) throw new Error(tokenData.error.message);
-
-        // Exchange for long-lived token
-        const llRes = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${Deno.env.get("FACEBOOK_APP_ID")}&client_secret=${Deno.env.get("FACEBOOK_APP_SECRET")}&fb_exchange_token=${tokenData.access_token}`);
-        const llData = await llRes.json();
-        accessToken = llData.access_token || tokenData.access_token;
-        expiresIn = llData.expires_in || 5184000;
-
-        // Get Instagram Business Account
-        const pagesRes = await fetch(`https://graph.facebook.com/v19.0/me/accounts?access_token=${accessToken}`);
-        const pagesData = await pagesRes.json();
-        const page = pagesData.data?.[0];
-        if (page) {
-          const igRes = await fetch(`https://graph.facebook.com/v19.0/${page.id}?fields=instagram_business_account&access_token=${accessToken}`);
-          const igData = await igRes.json();
-          platformUserId = igData.instagram_business_account?.id;
-          const igProfile = platformUserId
-            ? await fetch(`https://graph.facebook.com/v19.0/${platformUserId}?fields=username&access_token=${accessToken}`).then(r => r.json())
-            : null;
-          platformUsername = igProfile?.username;
-        }
-
-      } else if (platform === "tiktok") {
-        const tokenRes = await fetch("https://open.tiktokapis.com/v2/oauth/token/", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_key: Deno.env.get("TIKTOK_CLIENT_KEY")!,
-            client_secret: Deno.env.get("TIKTOK_CLIENT_SECRET")!,
-            code,
-            grant_type: "authorization_code",
-            redirect_uri: redirectUri,
-          }),
-        });
-        const tokenData = await tokenRes.json();
-        if (tokenData.data?.error_code) throw new Error(tokenData.data.description);
-        accessToken = tokenData.data.access_token;
-        refreshToken = tokenData.data.refresh_token;
-        expiresIn = tokenData.data.expires_in;
-        platformUserId = tokenData.data.open_id;
-
-      } else if (platform === "youtube") {
-        const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: Deno.env.get("GOOGLE_OAUTH_CLIENT_ID")!,
-            client_secret: Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET")!,
-            code,
-            grant_type: "authorization_code",
-            redirect_uri: redirectUri,
-          }),
-        });
-        const tokenData = await tokenRes.json();
-        if (tokenData.error) throw new Error(tokenData.error_description);
-        accessToken = tokenData.access_token;
-        refreshToken = tokenData.refresh_token;
-        expiresIn = tokenData.expires_in;
-
-        // Get channel info
-        const channelRes = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-        const channelData = await channelRes.json();
-        platformUserId = channelData.items?.[0]?.id;
-        platformUsername = channelData.items?.[0]?.snippet?.title;
-      } else {
-        throw new Error(`Unsupported platform: ${platform}`);
-      }
-
-      // Save connection
-      await supabase.from("social_connections").update({
-        access_token: accessToken!,
-        refresh_token: refreshToken,
-        token_expires_at: expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null,
-        platform_user_id: platformUserId,
-        platform_username: platformUsername,
-        status: "connected",
-        is_valid: true,
-        last_verified_at: new Date().toISOString(),
-        connection_metadata: { oauth_state: null },
-      }).eq("id", conn.id);
-
-      return new Response(JSON.stringify({ success: true, platform, username: platformUsername }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-
-    } else if (action === "disconnect") {
-      const { platform } = body;
-      await supabase.from("social_connections").update({
-        access_token: null,
-        refresh_token: null,
-        is_valid: false,
-        status: "disconnected",
-      }).eq("user_id", user.id).eq("platform", platform);
-
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-
-    } else if (action === "list") {
-      const { data, error } = await supabase.from("social_connections")
-        .select("id, platform, status, platform_username, is_valid, last_verified_at")
-        .eq("user_id", user.id);
-      if (error) throw error;
-
-      return new Response(JSON.stringify({ connections: data }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-
-    } else {
-      return new Response(JSON.stringify({ error: "Invalid action" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-  } catch (err) {
-    console.error("social-connect error:", err);
-    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : "Unknown error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    const state = await readState(b.state);
+    if (!state || state.user !== user) return json({ error: "This sign-in expired or was started by someone else. Please connect again." }, 400);
+    const channels = await finish(admin, user, b.code, state.origin, app);
+    if (!channels.length) return json({ error: "No Facebook Page was shared. Connect again and select at least one Page." }, 400);
+    return json({ channels });
+  } catch (e) {
+    console.error("social-connect", e instanceof Error ? e.message : e);
+    return json({ error: e instanceof ChannelError ? e.message : "The channel could not be connected. Please try again." }, 500);
   }
 });

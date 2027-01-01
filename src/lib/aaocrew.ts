@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Scene } from "@/lib/video-studio";
 
 export const AAOCREW_FORMAT = "26flow-workflow";
 export const AAOCREW_VERSION = 1;
@@ -338,4 +339,35 @@ export function summarizeAAOCrewReturn(input: unknown): AAOCrewReturnSummary {
     generatedVideos: videoNodes.filter((node) => Boolean(node.data?.asset?.url)).length,
     timelineSeconds: videoNodes.reduce((total, node) => total + (node.data?.duration || 0), 0),
   };
+}
+
+export interface ReturnedMedia { nodeId: string; kind: "image" | "video"; label: string; dataUrl: string }
+
+/** Finished media inside a returned file. Clips win over the still pictures they were made from. */
+export function returnedMedia(input: unknown): { media: ReturnedMedia[]; notIncluded: number } {
+  const value = importedWorkflowSchema.parse(input);
+  const nodes = (value.format === AAOCREW_FORMAT ? value.workflow?.nodes : value.nodes) ?? [];
+  const made = (type: string) => nodes.filter((node) => node.type === type && node.data?.asset?.url);
+  const clips = made("generateVideo");
+  const kind = clips.length ? "video" as const : "image" as const;
+  const finished = clips.length ? clips : made("generateImage");
+  const media = finished.flatMap((node, i) => {
+    const dataUrl = node.data!.asset!.url!;
+    return dataUrl.startsWith(`data:${kind}/`) ? [{ nodeId: node.id, kind, label: node.data?.sceneLabel || `Scene ${i + 1}`, dataUrl }] : [];
+  });
+  return { media, notIncluded: finished.length - media.length };
+}
+
+const FORMATS: Record<AAOCrewAspectRatio, string> = { "9:16": "VERTICAL_9_16", "16:9": "LANDSCAPE_16_9", "1:1": "SQUARE_1_1", "4:3": "EMBED_4_3", "3:4": "PORTRAIT_4_5" };
+export const nativeFormat = (ratio: string) => FORMATS[ratio as AAOCrewAspectRatio] ?? FORMATS["9:16"];
+
+/** The workflow's look, person and place, added to every scene so Matango's own video matches it. */
+export function nativeScenes(scenes: Scene[], file: AAOCrewFile): Scene[] {
+  const s = file.workflow.settings.matango;
+  const name = (text: string) => canonicalizeAAOCrewCharacterName(text, s.characterName || "", s.characterAliases || []);
+  const person = [s.characterName && `Main person: ${s.characterName}.`, s.characterLock && name(s.characterLock)].filter(Boolean).join(" ");
+  const look = [person, s.setLock && `Setting: ${name(s.setLock)}`, s.styleLock && `Style: ${s.styleLock}`, s.negativePrompt && `Avoid: ${s.negativePrompt}`].filter(Boolean).join("\n");
+  return scenes.map((scene) => ({
+    ...scene, prompt: joinPrompt(name(scene.prompt).slice(0, 1200), look.slice(0, 780)), dialogue: scene.dialogue && name(scene.dialogue),
+  }));
 }

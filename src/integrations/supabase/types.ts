@@ -343,12 +343,18 @@ export type Database = {
           org_id: string | null
           parent_id: string | null
           prompt: string | null
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_key: string | null
           tags: string[] | null
           type: string
           updated_at: string
           url: string | null
           user_id: string
           version: number | null
+          workflow_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -361,12 +367,18 @@ export type Database = {
           org_id?: string | null
           parent_id?: string | null
           prompt?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_key?: string | null
           tags?: string[] | null
           type?: string
           updated_at?: string
           url?: string | null
           user_id: string
           version?: number | null
+          workflow_id?: string | null
         }
         Update: {
           brand_id?: string | null
@@ -378,12 +390,18 @@ export type Database = {
           org_id?: string | null
           parent_id?: string | null
           prompt?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_key?: string | null
           tags?: string[] | null
           type?: string
           updated_at?: string
           url?: string | null
           user_id?: string
           version?: number | null
+          workflow_id?: string | null
         }
         Relationships: [
           {
@@ -413,6 +431,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "asset_library"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asset_library_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "museflow_workflows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asset_library_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_pipeline"
+            referencedColumns: ["workflow_id"]
           },
         ]
       }
@@ -3286,6 +3318,7 @@ export type Database = {
           timezone: string | null
           user_id: string
           video_output_id: string | null
+          workflow_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3310,6 +3343,7 @@ export type Database = {
           timezone?: string | null
           user_id: string
           video_output_id?: string | null
+          workflow_id?: string | null
         }
         Update: {
           anomaly_flag?: Json | null
@@ -3333,6 +3367,7 @@ export type Database = {
           timezone?: string | null
           user_id?: string
           video_output_id?: string | null
+          workflow_id?: string | null
         }
         Relationships: [
           {
@@ -3369,6 +3404,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "video_outputs"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "museflow_workflows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_pipeline"
+            referencedColumns: ["workflow_id"]
           },
         ]
       }
@@ -3424,6 +3473,33 @@ export type Database = {
         }
         Relationships: []
       }
+      social_connection_tokens: {
+        Row: {
+          connection_id: string
+          token_ciphertext: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          connection_id: string
+          token_ciphertext: string
+          updated_at?: string
+        }
+        Update: {
+          connection_id?: string
+          token_ciphertext?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_connection_tokens_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: true
+            referencedRelation: "social_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_connections: {
         Row: {
           access_token_encrypted: string | null
@@ -3432,6 +3508,7 @@ export type Database = {
           expires_at: string | null
           id: string
           is_valid: boolean | null
+          last_error: string | null
           last_verified_at: string | null
           org_id: string | null
           platform: string
@@ -3452,6 +3529,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_valid?: boolean | null
+          last_error?: string | null
           last_verified_at?: string | null
           org_id?: string | null
           platform: string
@@ -3471,6 +3549,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_valid?: boolean | null
+          last_error?: string | null
           last_verified_at?: string | null
           org_id?: string | null
           platform?: string
@@ -3495,6 +3574,7 @@ export type Database = {
       }
       social_posts: {
         Row: {
+          claimed_at: string | null
           connection_id: string | null
           content: string | null
           created_at: string
@@ -3502,15 +3582,20 @@ export type Database = {
           id: string
           image_url: string | null
           metrics: Json | null
+          permalink: string | null
+          platform: string | null
           platform_post_id: string | null
+          provider_ref: string | null
           published_at: string | null
           retry_count: number | null
+          scheduled_for: string | null
           scheduled_post_id: string | null
           status: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          claimed_at?: string | null
           connection_id?: string | null
           content?: string | null
           created_at?: string
@@ -3518,14 +3603,19 @@ export type Database = {
           id?: string
           image_url?: string | null
           metrics?: Json | null
+          permalink?: string | null
+          platform?: string | null
           platform_post_id?: string | null
+          provider_ref?: string | null
           published_at?: string | null
           retry_count?: number | null
+          scheduled_for?: string | null
           scheduled_post_id?: string | null
           status?: string
           user_id: string
         }
         Update: {
+          claimed_at?: string | null
           connection_id?: string | null
           content?: string | null
           created_at?: string
@@ -3533,9 +3623,13 @@ export type Database = {
           id?: string
           image_url?: string | null
           metrics?: Json | null
+          permalink?: string | null
+          platform?: string | null
           platform_post_id?: string | null
+          provider_ref?: string | null
           published_at?: string | null
           retry_count?: number | null
+          scheduled_for?: string | null
           scheduled_post_id?: string | null
           status?: string
           user_id?: string
@@ -3922,6 +4016,7 @@ export type Database = {
           title: string | null
           updated_at: string
           user_id: string
+          workflow_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3953,6 +4048,7 @@ export type Database = {
           title?: string | null
           updated_at?: string
           user_id: string
+          workflow_id?: string | null
         }
         Update: {
           assembling_at?: string | null
@@ -3983,6 +4079,7 @@ export type Database = {
           title?: string | null
           updated_at?: string
           user_id?: string
+          workflow_id?: string | null
         }
         Relationships: [
           {
@@ -4026,6 +4123,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "video_scripts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_jobs_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "museflow_workflows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_jobs_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_pipeline"
+            referencedColumns: ["workflow_id"]
           },
         ]
       }
@@ -4436,10 +4547,60 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      workflow_pipeline: {
+        Row: {
+          approved: number | null
+          assets: number | null
+          comments: number | null
+          failed: number | null
+          likes: number | null
+          making: number | null
+          published: number | null
+          scheduled: number | null
+          shares: number | null
+          to_review: number | null
+          views: number | null
+          workflow_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       can_submit_review: { Args: { p_user: string }; Returns: boolean }
+      change_scheduled_post: {
+        Args: { p_action: string; p_id: string; p_when?: string }
+        Returns: undefined
+      }
+      claim_due_posts: {
+        Args: { p_max?: number; p_user?: string }
+        Returns: {
+          claimed_at: string | null
+          connection_id: string | null
+          content: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          image_url: string | null
+          metrics: Json | null
+          permalink: string | null
+          platform: string | null
+          platform_post_id: string | null
+          provider_ref: string | null
+          published_at: string | null
+          retry_count: number | null
+          scheduled_for: string | null
+          scheduled_post_id: string | null
+          status: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "social_posts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_render_jobs: {
         Args: { p_max?: number; p_user?: string }
         Returns: {
@@ -4519,6 +4680,10 @@ export type Database = {
         Args: { p_org_id: string; p_user_id: string }
         Returns: boolean
       }
+      record_post_results: {
+        Args: { p_metrics: Json; p_post: string }
+        Returns: undefined
+      }
       refund_credits: {
         Args: {
           p_amount: number
@@ -4528,6 +4693,15 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      schedule_content: {
+        Args: {
+          p_campaign_id?: string
+          p_connection_ids: string[]
+          p_items: Json
+          p_timezone?: string
+        }
+        Returns: string[]
       }
       start_video_job: {
         Args: {

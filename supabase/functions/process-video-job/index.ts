@@ -33,7 +33,7 @@ const Create = z.object({
   style: z.object({
     background: short, music_mood: short, captions: z.boolean().optional(), camera_angle: short, lens_type: short, depth_of_field: short, camera_motion: short, speed: short, color_grading: short,
   }).default({}),
-  influencer_id: id.nullish(), script_id: id.nullish(), project_id: id.nullish(),
+  influencer_id: id.nullish(), script_id: id.nullish(), project_id: id.nullish(), workflow_id: id.nullish(),
   image_paths: z.array(z.string().max(300)).max(3).default([]),
   audio_path: z.string().max(300).nullish(),
   audio_mode: z.enum(["speak", "soundtrack"]).nullish(),
@@ -59,7 +59,7 @@ const ownFile = (ctx: Ctx, path: string): StoredFile => {
   return { bucket: "training-images", path };
 };
 
-async function start(ctx: Ctx, requestId: string, credits: number, job: Record<string, unknown>, clips: Record<string, unknown>[]) {
+async function start(ctx: Ctx, requestId: string, credits: number, job: Record<string, unknown>, clips: Record<string, unknown>[], workflowId?: string | null) {
   const { data: provider } = await ctx.admin.from("video_providers").select("id, status").eq("slug", "lovable-ai").maybeSingle();
   if (provider && provider.status !== "active") throw new Refused("Video generation is switched off by the administrator.", 503);
   const { data, error } = await ctx.admin.rpc("start_video_job", { p_user: ctx.userId, p_request: requestId, p_credits: credits, p_job: { ...job, provider_id: provider?.id }, p_clips: clips });
@@ -70,6 +70,10 @@ async function start(ctx: Ctx, requestId: string, credits: number, job: Record<s
     throw new Refused("The video could not be started.", 500);
   }
   if (!data.repeat) {
+    if (workflowId) {
+      const linked = await ctx.admin.from("video_jobs").update({ workflow_id: workflowId }).eq("id", data.id);
+      if (linked.error) console.error("linking workflow failed", data.id, linked.error.message);
+    }
     await ctx.admin.from("video_audit_log").insert({ user_id: ctx.userId, action: "video_started", metadata: { video_job_id: data.id, credits, clips: clips.length } });
     EdgeRuntime.waitUntil(advanceVideos(ctx.admin, ctx.userId).catch((e) => console.error("first pass failed", e)));
   }
@@ -98,6 +102,11 @@ async function create(ctx: Ctx, b: z.infer<typeof Create>) {
   if (b.script_id) {
     const { data } = await ctx.admin.from("video_scripts").select("id").eq("id", b.script_id).eq("user_id", ctx.userId).maybeSingle();
     if (!data) throw new Refused("That script was not found.", 404);
+  }
+
+  if (b.workflow_id) {
+    const { data } = await ctx.admin.from("museflow_workflows").select("id").eq("id", b.workflow_id).eq("user_id", ctx.userId).maybeSingle();
+    if (!data) throw new Refused("That AAOCrew workflow was not found.", 404);
   }
 
   const model = pickModel(b.job_type, b.engine, quality);
@@ -129,7 +138,7 @@ async function create(ctx: Ctx, b: z.infer<typeof Create>) {
   return start(ctx, request_id, priceVideo({ mode: b.job_type, engine: b.engine, quality, seconds, lipSync }), {
     job_type: b.job_type, title: b.title?.trim() || b.scenes[0].prompt.slice(0, 120), input_refs: { ...request, aspect_ratio: aspect, with_pictures: withPictures, clip_seconds: clips.map((c) => c.duration) },
     script_id: b.script_id, influencer_id: b.influencer_id, lip_sync: lipSync, quality_tier: b.engine, is_preview: quality === "PREVIEW_LOW", project_id: b.project_id,
-  }, rows);
+  }, rows, b.workflow_id);
 }
 
 async function retake(ctx: Ctx, b: z.infer<typeof Retake>) {
@@ -157,7 +166,7 @@ async function retake(ctx: Ctx, b: z.infer<typeof Retake>) {
   return start(ctx, b.request_id, priceVideo({ mode: "retake", engine: "standard", quality, seconds: duration }), {
     job_type: "retake", title: b.prompt.slice(0, 120), input_refs: { ...request, retake: { clip_index: b.clip_index, start: b.start, end: b.end, prompt: b.prompt } },
     script_id: source.script_id, influencer_id: source.influencer_id, quality_tier: source.quality_tier, is_preview: source.is_preview, retake_parent_id: source.id,
-  }, rows);
+  }, rows, source.workflow_id);
 }
 
 /** Turns an idea or script into a shot list. */

@@ -215,35 +215,6 @@ export function useScheduledPosts() {
   });
 }
 
-export function useCreateScheduledPost() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: async (values: { platform: string; content: string; scheduled_for: string; campaign_id?: string; influencer_id?: string; image_url?: string }) => {
-      const { data, error } = await supabase.from("scheduled_posts").insert({ ...values, user_id: user!.id }).select().single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["scheduled-posts"] }); toast.success("Post scheduled!"); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
-
-export function useBatchCreateScheduledPosts() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: async (posts: { platform: string; content: string; scheduled_for: string; campaign_id?: string }[]) => {
-      const rows = posts.map((p) => ({ ...p, user_id: user!.id }));
-      const { data, error } = await supabase.from("scheduled_posts").insert(rows).select();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: (data) => { qc.invalidateQueries({ queryKey: ["scheduled-posts"] }); toast.success(`${data.length} posts scheduled!`); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
-
 // ── Video Scripts ─────────────────────────────────────────
 export function useVideoScripts() {
   const { user } = useAuth();
@@ -590,36 +561,6 @@ export function useOrganization() {
   });
 }
 
-// ── Social Connection Mutations ───────────────────────────
-export function useConnectSocial() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: async (values: { platform: string; platform_username?: string }) => {
-      const { data, error } = await supabase.from("social_connections").insert({
-        ...values,
-        user_id: user!.id,
-        platform_username: values.platform_username || `${values.platform}_user`,
-      }).select().single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["social-connections"] }); toast.success("Platform connected!"); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
-
-export function useDisconnectSocial() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (connectionId: string) => {
-      const { error } = await supabase.from("social_connections").delete().eq("id", connectionId);
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["social-connections"] }); toast.success("Platform disconnected."); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
 
 // ── Auto Insights ─────────────────────────────────────────
 export function useAutoInsights() {
@@ -715,31 +656,6 @@ export function useCreateTrainingJob() {
   });
 }
 
-// ── Scheduled Post Mutations (enhanced) ───────────────────
-export function useUpdateScheduledPost() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, ...values }: { id: string; content?: string; status?: string; hashtags?: string[]; platforms?: string[]; scheduled_for?: string }) => {
-      const { data, error } = await supabase.from("scheduled_posts").update(values).eq("id", id).select().single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["scheduled-posts"] }); toast.success("Post updated!"); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
-
-export function useDeleteScheduledPost() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("scheduled_posts").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["scheduled-posts"] }); toast.success("Post deleted"); },
-    onError: (err: Error) => toast.error(err.message),
-  });
-}
 
 // ── Analytics (enhanced with platform breakdown) ──────────
 export function useAnalyticsByPlatform() {
@@ -748,23 +664,16 @@ export function useAnalyticsByPlatform() {
     queryKey: ["analytics-platform", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data, error } = await supabase.from("analytics_events")
-        .select("platform, event_type, metadata")
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false })
-        .limit(500);
+      const { data, error } = await supabase.from("social_posts").select("platform, metrics").eq("user_id", user!.id).eq("status", "published")
+        .order("published_at", { ascending: false }).limit(1000);
       if (error) throw error;
 
-      // Group by platform
       const platforms: Record<string, { views: number; likes: number; comments: number; shares: number }> = {};
-      (data || []).forEach((e: any) => {
-        const p = e.platform || "unknown";
-        if (!platforms[p]) platforms[p] = { views: 0, likes: 0, comments: 0, shares: 0 };
-        if (e.event_type === "view" || e.event_type === "views") platforms[p].views++;
-        if (e.event_type === "like" || e.event_type === "likes") platforms[p].likes++;
-        if (e.event_type === "comment" || e.event_type === "comments") platforms[p].comments++;
-        if (e.event_type === "share" || e.event_type === "shares") platforms[p].shares++;
-      });
+      for (const post of data) {
+        const sum = platforms[post.platform ?? "unknown"] ??= { views: 0, likes: 0, comments: 0, shares: 0 };
+        const metrics = (post.metrics ?? {}) as Record<string, number>;
+        for (const key of ["views", "likes", "comments", "shares"] as const) sum[key] += metrics[key] ?? 0;
+      }
 
       return Object.entries(platforms).map(([platform, metrics]) => ({
         platform,

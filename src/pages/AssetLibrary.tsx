@@ -1,18 +1,39 @@
 import DashboardLayout from "@/components/DashboardLayout";
-import { Library, Loader2, Search, Grid, List, Image, Film, Download, Trash2, CalendarDays, SlidersHorizontal, Send, Tag } from "lucide-react";
+import { Library, Loader2, Search, Grid, List, Image, Film, Download, Trash2, SlidersHorizontal, ClipboardCheck, CalendarPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAssetLibrary, useDeleteAsset } from "@/hooks/useData";
 import { useState, useMemo, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { resolveAssetUrl, getDownloadUrl } from "@/lib/storage";
-import { useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import AssetUploadDialog from "@/components/assets/AssetUploadDialog";
+import AssetReview, { ReviewBadge } from "@/components/assets/AssetReview";
 import AssetVideoPreview from "@/components/assets/AssetVideoPreview";
 
 const AssetLibraryPage = () => {
   const { data: assets, isLoading } = useAssetLibrary();
   const deleteAsset = useDeleteAsset();
-  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const status = params.get("status") ?? "all";
+  const workflowId = params.get("workflow");
+  const setParam = (key: string, value: string | null) => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (value) next.set(key, value); else next.delete(key);
+    return next;
+  }, { replace: true });
+  const reviewing = assets?.find((a) => a.id === params.get("review"));
+  const toReview = assets?.filter((a) => a.review_status === "needs_review").length ?? 0;
+  const { data: workflows } = useQuery({
+    queryKey: ["workflow-titles"],
+    enabled: !!assets?.some((a) => a.workflow_id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("museflow_workflows").select("id, title");
+      if (error) throw error;
+      return new Map(data.map((w) => [w.id, w.title]));
+    },
+  });
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [filter, setFilter] = useState("all");
@@ -52,14 +73,14 @@ const AssetLibraryPage = () => {
           cutoff.setDate(cutoff.getDate() - days);
           matchDate = new Date(a.created_at) >= cutoff;
         }
-        return matchSearch && matchType && matchModel && matchDate;
+        return matchSearch && matchType && matchModel && matchDate && (status === "all" || a.review_status === status) && (!workflowId || a.workflow_id === workflowId);
       })
       .sort((a, b) => {
         const da = new Date(a.created_at).getTime();
         const db = new Date(b.created_at).getTime();
         return sortBy === "newest" ? db - da : da - db;
       });
-  }, [assets, search, filter, dateRange, modelFilter, sortBy]);
+  }, [assets, search, filter, dateRange, modelFilter, sortBy, status, workflowId]);
 
   const handleDownload = async (asset: { id: string; url: string | null; type: string; prompt?: string | null }) => {
     if (!asset.url) { toast.error("No file available for download"); return; }
@@ -90,11 +111,6 @@ const AssetLibraryPage = () => {
     deleteAsset.mutate(asset.id);
   };
 
-  const handleSendToScheduler = (asset: { id: string; url: string | null; type: string }) => {
-    navigate(`/scheduler?assetId=${asset.id}&assetUrl=${encodeURIComponent(asset.url || "")}&assetType=${asset.type}`);
-    toast.success("Asset selected — create a scheduled post");
-  };
-
   // Get display URL for an asset
   const getDisplayUrl = (asset: { id: string; url: string | null; type: string }) => {
     if (resolvedUrls[asset.id]) return resolvedUrls[asset.id];
@@ -107,12 +123,12 @@ const AssetLibraryPage = () => {
   return (
     <DashboardLayout>
       <div className="p-6 lg:p-8 max-w-6xl">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="font-display text-3xl font-bold flex items-center gap-2">
-              <Library className="h-8 w-8 text-primary" /> Asset Gallery
+              <Library className="h-8 w-8 text-primary" /> Asset Library
             </h1>
-            <p className="mt-1 text-muted-foreground">Manage your generated images, videos, and assets.</p>
+            <p className="mt-1 text-muted-foreground">Review finished videos and pictures. Approved content can be scheduled.</p>
           </div>
           <div className="flex items-center gap-2">
             <AssetUploadDialog />
@@ -121,8 +137,8 @@ const AssetLibraryPage = () => {
           </div>
         </div>
 
-        <div className="flex gap-3 mb-3">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap gap-3 mb-3">
+          <div className="relative min-w-48 flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input value={search} onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border bg-secondary text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -138,6 +154,14 @@ const AssetLibraryPage = () => {
             className={`px-3 py-2 rounded-lg border border-border text-xs font-medium flex items-center gap-1.5 ${showFilters ? "bg-primary/10 text-primary border-primary/30" : "text-muted-foreground"}`}>
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
           </button>
+        </div>
+
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Approval">
+          {([["all", "All"], ["needs_review", `Needs review (${toReview})`], ["approved", "Approved"], ["changes_requested", "Changes requested"]] as const).map(([value, label]) => (
+            <button key={value} aria-pressed={status === value} onClick={() => setParam("status", value === "all" ? null : value)}
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium ${status === value ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>{label}</button>
+          ))}
+          {workflowId && <button onClick={() => setParam("workflow", null)} className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">AAOCrew: {workflows?.get(workflowId) ?? "one workflow"} · Show all</button>}
         </div>
 
         {/* Advanced Filters */}
@@ -207,12 +231,13 @@ const AssetLibraryPage = () => {
                           {a.tags.length > 3 && <span className="text-[9px] text-muted-foreground">+{a.tags.length - 3}</span>}
                         </div>
                       )}
+                      <div className="mt-2"><ReviewBadge status={a.review_status} /></div>
+                      <button onClick={() => setParam("review", a.id)} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-xs font-medium text-primary hover:bg-primary/20">
+                        {a.review_status === "approved" ? <><CalendarPlus className="h-3.5 w-3.5" /> Schedule</> : <><ClipboardCheck className="h-3.5 w-3.5" /> Review</>}
+                      </button>
                       <div className="flex items-center justify-between mt-2">
                         <span className="text-[10px] text-muted-foreground">{a.model ? `${a.model} · ` : ""}v{a.version || 1}</span>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button onClick={() => handleSendToScheduler(a)} className="p-1 rounded text-muted-foreground hover:text-primary" title="Send to Scheduler">
-                            <Send className="h-3 w-3" />
-                          </button>
+                        <div className="flex gap-1">
                           <button onClick={() => handleDownload(a)} className="p-1 rounded text-muted-foreground hover:text-foreground" title="Download">
                             <Download className="h-3 w-3" />
                           </button>
@@ -257,9 +282,8 @@ const AssetLibraryPage = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button onClick={() => handleSendToScheduler(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" title="Send to Scheduler">
-                        <Send className="h-3.5 w-3.5" />
-                      </button>
+                      <ReviewBadge status={a.review_status} />
+                      <button onClick={() => setParam("review", a.id)} className="rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20">{a.review_status === "approved" ? "Schedule" : "Review"}</button>
                       <button onClick={() => handleDownload(a)} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted" title="Download">
                         <Download className="h-3.5 w-3.5" />
                       </button>
@@ -276,11 +300,12 @@ const AssetLibraryPage = () => {
         ) : (
           <div className="glass-card rounded-xl p-12 text-center">
             <Library className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="font-display text-lg font-semibold mb-2">No assets yet</h3>
-            <p className="text-sm text-muted-foreground">Assets generated from the studio will appear here.</p>
+            <h3 className="font-display text-lg font-semibold mb-2">{assets?.length ? "Nothing matches these filters" : "Nothing here yet"}</h3>
+            <p className="text-sm text-muted-foreground">{assets?.length ? "Choose All to see everything in your library." : "Finished videos from AAOCrew and Video Studio appear here. You can also upload your own."}</p>
           </div>
         )}
       </div>
+      {reviewing && <AssetReview key={reviewing.id} asset={reviewing} workflowTitle={reviewing.workflow_id ? workflows?.get(reviewing.workflow_id) : undefined} onClose={() => setParam("review", null)} />}
     </DashboardLayout>
   );
 };

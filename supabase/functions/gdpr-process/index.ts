@@ -48,7 +48,7 @@ serve(async (req) => {
       // Collect all user data across tables
       const tables = [
         "profiles", "business_dna", "influencers", "unified_campaigns", "campaign_assets",
-        "scheduled_posts", "video_scripts", "video_jobs", "analytics_data", "analytics_events",
+        "scheduled_posts", "social_posts", "video_scripts", "video_jobs", "analytics_data", "analytics_events",
         "leads", "notifications", "social_connections", "asset_library", "aao_activity_log",
         "kah_messages", "ab_tests", "usage_events",
       ];

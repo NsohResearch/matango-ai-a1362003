@@ -192,7 +192,7 @@ async function finish(admin: SupabaseClient, job: any, clips: RenderRow[]) {
     }));
     if (!job.is_preview) {
       check(await admin.from("asset_library").insert({
-        user_id: job.user_id, type: "video", url: path, prompt: job.title, model: clips[0].provider_model, media_object_id: media!.id,
+        user_id: job.user_id, type: "video", url: path, prompt: job.title, model: clips[0].provider_model, media_object_id: media!.id, workflow_id: job.workflow_id,
         tags: ["video", job.job_type, request.aspect_ratio].filter(Boolean),
         metadata: { video_job_id: job.id, seconds: Math.round(made.seconds), width: made.width, height: made.height },
       }));
