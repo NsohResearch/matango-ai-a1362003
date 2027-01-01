@@ -56,4 +56,4 @@
 - [x] Check real AI content kits, native transcription and semantic search; check MP4/AAC exports, blog downloads, recording/scene changes, persisted tracks, phone widths, and access/credit guards.
 - [x] Remove test-only studio files and rows and deploy final service changes.
 - [x] Save verified work.
-- [ ] Confirm the provisional new AI-action credit prices: waits on Dr. J’s price approval.
+- [x] Dr. J approved AI-action prices: transcription 10 credits per 10-minute section, content kit 20, demand kit 15, search 1 (January 1, 2027).
