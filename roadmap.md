@@ -61,5 +61,5 @@
 ## Campaign leads to HubSpot
 
 - [x] Campaign sign-up form, per-campaign qualification rules, lead list and a queue of qualified leads; checked as visitor and owner.
-- [ ] Each user connects their own HubSpot (Dr. J's choice) and qualified leads are added to their contacts: waits on Dr. J, who declined the HubSpot check on January 1, 2027, so whether HubSpot allows adding contacts is unknown. Do not offer that check again unprompted.
-- [ ] Check a real delivery to HubSpot.
+- [ ] HOLD (Dr. J, January 1, 2027): HubSpot connection is on hold. Qualified leads stay in Matango, ready to send later. Do not build or offer the HubSpot connection again until Dr. J asks.
+- [ ] When HubSpot is resumed: each user connects their own HubSpot (Dr. J's choice), then check a real delivery to their contacts.
