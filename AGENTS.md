@@ -10,5 +10,6 @@
 - Clips are joined, cropped and given soundtracks by rewriting MP4 packets in `_shared/videoFiles.ts`, never by re-encoding, because edge functions have no video encoder; joined clips must come from the same model and resolution.
 - Credits, plan and video rows are written only by services (database guards refuse the browser), because each video spends the platform's own AI balance.
 - Content moves one way: AAOCrew workflow → `asset_library` (approval) → `scheduled_posts` → one `social_posts` row per channel → results in `workflow_pipeline`; posts are created and changed only through the `schedule_content` and `change_scheduled_post` database functions, so unapproved content cannot be published from the browser.
+- Instagram and Facebook Pages use separate sign-in configurations in one Meta app (Instagram through Unified Login), because Meta offers Instagram login only to a configuration without Pages; permissions come from the configuration, never a scope list.
 - Channel requests live only in `supabase/functions/_shared/channels.ts`; channel keys are encrypted in `social_connection_tokens`, readable only by services, because browser-readable keys would let anyone post as the customer.
 - A post is claimed once before publishing, and an unclear answer is reported as unconfirmed instead of retried, because a retry could post twice.

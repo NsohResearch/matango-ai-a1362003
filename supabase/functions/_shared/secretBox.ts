@@ -22,7 +22,7 @@ export async function decrypt(stored: string) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await aes(), body));
 }
 
-export interface SignInState { user: string; origin: string; expires: number }
+export interface SignInState { user: string; platform: "facebook" | "instagram"; origin: string; expires: number }
 
 export async function signState(state: SignInState) {
   const body = b64(enc.encode(JSON.stringify(state)));

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { callEdgeFunction } from "@/lib/edge-functions";
 import { channelName } from "@/lib/publishing";
 
-/** Where Facebook sends people back after they choose their Pages. */
+/** Where Meta sends people back after they choose the accounts to share. */
 const SocialCallback = () => {
   const [params] = useSearchParams();
   const qc = useQueryClient();
@@ -19,7 +19,7 @@ const SocialCallback = () => {
     started.current = true;
     const code = params.get("code");
     const state = params.get("state");
-    if (!code || !state) return setResult({ error: "Facebook sign-in was cancelled. No channel was connected." });
+    if (!code || !state) return setResult({ error: "The sign-in was cancelled. No channel was connected." });
     callEdgeFunction("social-connect", { action: "finish", code, state })
       .then((r) => { void qc.invalidateQueries({ queryKey: ["social-connections"] }); setResult(r); })
       .catch((e: Error) => setResult({ error: e.message }));

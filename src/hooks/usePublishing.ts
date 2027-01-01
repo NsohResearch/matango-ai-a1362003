@@ -115,9 +115,10 @@ export function useRefreshResults() {
   });
 }
 
-export function useMetaReady() {
+/** Which sign-ins Matango's Meta app is set up for. */
+export function useChannelSignIns() {
   const { user } = useAuth();
-  return useQuery({ queryKey: ["meta-ready"], enabled: !!user, queryFn: async () => (await callEdgeFunction("social-connect", { action: "status" })).meta as boolean });
+  return useQuery({ queryKey: ["channel-sign-ins"], enabled: !!user, queryFn: () => callEdgeFunction("social-connect", { action: "status" }) as Promise<{ instagram: boolean; facebook: boolean }> });
 }
 
 export function useDisconnectChannel() {

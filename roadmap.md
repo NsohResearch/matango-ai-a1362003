@@ -26,7 +26,9 @@
 - [ ] 5 Asset Library: tags and search by meaning.
 - [ ] 6 AAO & Automation: "Put to Work" does nothing; real assignments and history.
 - [x] 7 Publish & Schedule: choose approved content, channels and time; publish to Facebook and Instagram; results return to AAOCrew and Analytics.
-- [ ] 7 Switch on Facebook and Instagram: waits on the user's Meta app (App ID, App Secret, return address https://matango.ai/social-callback), then a real test post; Meta must review the app before other businesses can connect.
+- [x] 7 Instagram Unified Login (no Facebook Page needed) and a separate Facebook Page sign-in.
+- [ ] 7 Switch on Facebook and Instagram: waits on the social media team's Meta app and its four values (META_APP_ID, META_APP_SECRET, META_INSTAGRAM_CONFIG_ID, META_FACEBOOK_CONFIG_ID), then a real test post; Meta must review the app before other businesses can connect.
+- [ ] 7 Before Meta's review: privacy policy must cover Instagram, Facebook and data deletion, and reviewers need a Matango login; waits on the user's approval of the wording.
 - [ ] 7 TikTok, YouTube, LinkedIn and X: waits on the user choosing the next network and its developer account.
 - [ ] 8 Scale & Customize: invites and domain checks do nothing; invites by email need an email domain.
 - [ ] 9 Ka'h guide: no memory within a chat, no account knowledge, open to signed-out visitors.

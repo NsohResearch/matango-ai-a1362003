@@ -1,12 +1,15 @@
 // Publishing to Facebook Pages and Instagram professional accounts, and reading
 // back their results. Pure requests, so the steps are tested without an account.
-export const GRAPH = "https://graph.facebook.com/v26.0";
-export const META_SCOPES = [
-  "pages_show_list", "pages_read_engagement", "pages_manage_posts", "read_insights", "business_management",
-  "instagram_basic", "instagram_content_publish", "instagram_manage_insights",
-];
+const VERSION = "v27.0";
+export const GRAPH = `https://graph.facebook.com/${VERSION}`;
 
 export type ChannelPlatform = "facebook" | "instagram";
+
+/** What each sign-in configuration in Matango's Meta app must ask for. */
+export const PERMISSIONS: Record<ChannelPlatform, string[]> = {
+  instagram: ["instagram_basic", "instagram_content_publish", "instagram_manage_insights"],
+  facebook: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "read_insights", "business_management"],
+};
 
 export class ChannelError extends Error {
   constructor(message: string, public reconnect = false) { super(message); }
@@ -29,7 +32,7 @@ type Params = Record<string, string>;
 // deno-lint-ignore no-explicit-any
 export async function graph(path: string, token: string, params: Params = {}, method: "GET" | "POST" = "GET"): Promise<any> {
   const query = new URLSearchParams(params);
-  const res = await fetch(`${GRAPH}/${path}${method === "GET" && query.size ? `?${query}` : ""}`, {
+  const res = await fetch(`${GRAPH}/${path}${method === "GET" && String(query) ? `?${query}` : ""}`, {
     method, headers: token ? { Authorization: `Bearer ${token}` } : {}, ...(method === "POST" && { body: query }), signal: AbortSignal.timeout(60_000),
   });
   const body = await res.json().catch(() => null);
@@ -38,6 +41,37 @@ export async function graph(path: string, token: string, params: Params = {}, me
   // 190 is an ended sign-in; 10 and 200-299 are missing permissions.
   const reconnect = error.code === 190 || error.code === 10 || (error.code >= 200 && error.code < 300);
   throw new ChannelError(error.error_user_msg || error.message || `The network answered with an error (${res.status}).`, reconnect);
+}
+
+export interface MetaApp { id: string; secret: string; configs: Record<ChannelPlatform, string> }
+
+/** Meta's sign-in page. Instagram uses Unified Login, which accepts an Instagram or a Facebook login. */
+export function signInUrl(platform: ChannelPlatform, app: MetaApp, redirectUri: string, state: string) {
+  const url = new URL(`https://www.facebook.com/${VERSION}/dialog/oauth`);
+  url.search = new URLSearchParams({
+    client_id: app.id, config_id: app.configs[platform], redirect_uri: redirectUri, response_type: "code", display: "popup", state,
+    // Without this, someone already in Facebook is never offered the Instagram login.
+    ...(platform === "instagram" && { prompt: "login" }),
+  }).toString();
+  return url.toString();
+}
+
+export interface SharedChannel { platform: ChannelPlatform; id: string; name: string; token: string }
+
+/** The accounts a person shared when they signed in, each with the key that publishes to it. */
+export async function sharedChannels(platform: ChannelPlatform, app: MetaApp, redirectUri: string, code: string): Promise<SharedChannel[]> {
+  const secrets = { client_id: app.id, client_secret: app.secret };
+  const { access_token } = await graph("oauth/access_token", "", { ...secrets, redirect_uri: redirectUri, code });
+  if (platform === "instagram") {
+    // One business key covers every account shared. No Facebook Page is involved.
+    const { data } = await graph("me/assigned_instagram_accounts", access_token, { fields: "id,username", limit: "100" });
+    return (data ?? []).map((a: { id: string; username?: string }) => ({ platform, id: a.id, name: a.username ?? a.id, token: access_token }));
+  }
+  const long = await graph("oauth/access_token", "", { ...secrets, grant_type: "fb_exchange_token", fb_exchange_token: access_token });
+  // Keys for Pages made from a long-lived sign-in do not expire on their own.
+  const { data } = await graph("me/accounts", long.access_token, { fields: "id,name,access_token", limit: "100" });
+  return (data ?? []).filter((p: { access_token?: string }) => p.access_token)
+    .map((p: { id: string; name: string; access_token: string }) => ({ platform, id: p.id, name: p.name, token: p.access_token }));
 }
 
 /** Runs the one request that makes a post public. Only a clear answer counts as a failure. */

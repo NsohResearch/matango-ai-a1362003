@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ChannelError, publish, readResults, UnconfirmedError } from "../../supabase/functions/_shared/channels";
+import { ChannelError, publish, readResults, sharedChannels, signInUrl, UnconfirmedError } from "../../supabase/functions/_shared/channels";
 import { nativeScenes, returnedMedia, buildAAOCrewWorkflow } from "@/lib/aaocrew";
 import { captionFromCampaignPost, postProblem, scheduleWarnings, seriesTimes, splitHashtags } from "@/lib/publishing";
 
@@ -47,6 +47,30 @@ describe("publishing to channels", () => {
   it("leaves out results the channel does not report", async () => {
     meta({ data: [{ name: "views", values: [{ value: 120 }] }, { name: "likes", total_value: { value: 9 } }] });
     expect(await readResults("instagram", "m1", "t")).toEqual({ views: 120, likes: 9 });
+  });
+});
+
+describe("connecting channels", () => {
+  const app = { id: "app", secret: "s", configs: { instagram: "ig-config", facebook: "fb-config" } };
+  const back = "https://matango.ai/social-callback";
+
+  it("connects every Instagram account shared, without needing a Facebook Page", async () => {
+    meta({ access_token: "business-key" }, { data: [{ id: "17", username: "roofco" }, { id: "18", username: "roofco_tx" }] });
+    expect(await sharedChannels("instagram", app, back, "code")).toEqual([
+      { platform: "instagram", id: "17", name: "roofco", token: "business-key" },
+      { platform: "instagram", id: "18", name: "roofco_tx", token: "business-key" },
+    ]);
+    expect(calls.some((c) => c.url.includes("/me/accounts"))).toBe(false);
+  });
+  it("offers the Instagram login and asks only for what the Instagram setup lists", () => {
+    const q = new URL(signInUrl("instagram", app, back, "st")).searchParams;
+    expect(Object.fromEntries(q)).toMatchObject({ config_id: "ig-config", redirect_uri: back, response_type: "code", prompt: "login", state: "st" });
+    expect(q.has("scope")).toBe(false);
+  });
+  it("connects each Facebook Page with its own lasting key", async () => {
+    meta({ access_token: "short" }, { access_token: "long" }, { data: [{ id: "5", name: "Roof Co", access_token: "page-key" }, { id: "6", name: "View only" }] });
+    expect(await sharedChannels("facebook", app, back, "code")).toEqual([{ platform: "facebook", id: "5", name: "Roof Co", token: "page-key" }]);
+    expect(calls[1].url).toContain("fb_exchange_token=short");
   });
 });
 
