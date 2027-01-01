@@ -83,7 +83,7 @@ const TermsOfService = () => (
           </section>
           <section>
             <h2>12. Contact and approval details</h2>
-            <p>Legal operator: GigBridge, Inc. Legal, privacy, and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. The business address and the provisions identified above await owner confirmation. You can also visit the <Link to="/support">Support page</Link>.</p>
+            <p>Legal operator: GigBridge, Inc. Company email: <a href="mailto:services@gigbridge.pro">services@gigbridge.pro</a>. Legal, privacy, and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. The business mailing address and the provisions identified above await owner confirmation. You can also visit the <Link to="/support">Support page</Link>.</p>
           </section>
         </div>
       </article>

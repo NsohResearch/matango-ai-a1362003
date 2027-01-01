@@ -92,7 +92,7 @@ const PrivacyPolicy = () => (
           <section>
             <h2>11. Changes and contact</h2>
             <p>When approved, this revision will receive an effective date. Future material changes will be described on this page and, where appropriate, notified through the service.</p>
-            <p>Legal operator: GigBridge, Inc. Privacy and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. The business address is awaiting owner confirmation. See also our <Link to="/terms">Terms of Service</Link> and <Link to="/support">Support page</Link>.</p>
+            <p>Legal operator: GigBridge, Inc. Company email: <a href="mailto:services@gigbridge.pro">services@gigbridge.pro</a>. Privacy and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. The business mailing address is awaiting owner confirmation. See also our <Link to="/terms">Terms of Service</Link> and <Link to="/support">Support page</Link>.</p>
           </section>
         </div>
       </article>
