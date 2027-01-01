@@ -24,20 +24,20 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBrandBrains, useUserRoles, useVideoScripts } from "@/hooks/useData";
 import { canAccess } from "@/lib/rbac";
 import {
-  buildMuseFlowWorkflow,
-  getMuseFlowReferenceImage,
-  MUSEFLOW_INSTALL_URL,
+  buildAAOCrewWorkflow,
+  getAAOCrewReferenceImage,
+  AAOCREW_INSTALL_URL,
   MUSE_AI_URL,
-  museFlowAspectRatios,
-  museFlowFileName,
+  aaoCrewAspectRatios,
+  aaoCrewFileName,
   parseMatangoScenes,
-  summarizeMuseFlowReturn,
-  type MuseFlowAspectRatio,
-  type MuseFlowFile,
-  type MuseFlowRecipe,
-  type MuseFlowReferenceImage,
-  type MuseFlowReturnSummary,
-} from "@/lib/museflow";
+  summarizeAAOCrewReturn,
+  type AAOCrewAspectRatio,
+  type AAOCrewFile,
+  type AAOCrewRecipe,
+  type AAOCrewReferenceImage,
+  type AAOCrewReturnSummary,
+} from "@/lib/aaocrew";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -81,7 +81,7 @@ function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-async function prepareReferenceImage(file: File): Promise<MuseFlowReferenceImage> {
+async function prepareReferenceImage(file: File): Promise<AAOCrewReferenceImage> {
   if (!file.type.startsWith("image/")) throw new Error("Choose a PNG, JPEG, or WebP image.");
   if (file.size > MAX_REFERENCE_FILE_BYTES) throw new Error("Choose a reference image smaller than 12 MB.");
   const bitmap = await createImageBitmap(file);
@@ -101,15 +101,15 @@ async function prepareReferenceImage(file: File): Promise<MuseFlowReferenceImage
   return { name: file.name, dataUrl: canvas.toDataURL("image/jpeg", 0.86) };
 }
 
-function workflowDefinition(row: WorkflowRow): MuseFlowFile {
-  const definition = row.definition as unknown as MuseFlowFile;
-  summarizeMuseFlowReturn(definition);
+function workflowDefinition(row: WorkflowRow): AAOCrewFile {
+  const definition = row.definition as unknown as AAOCrewFile;
+  summarizeAAOCrewReturn(definition);
   return definition;
 }
 
-function resultSummary(value: Json): Partial<MuseFlowReturnSummary> {
+function resultSummary(value: Json): Partial<AAOCrewReturnSummary> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  return value as unknown as Partial<MuseFlowReturnSummary>;
+  return value as unknown as Partial<AAOCrewReturnSummary>;
 }
 
 function statusBadge(status: string) {
@@ -118,7 +118,7 @@ function statusBadge(status: string) {
   return <Badge variant="outline" className="gap-1"><Clock3 className="h-3 w-3" /> Draft</Badge>;
 }
 
-export default function MuseFlowPanel() {
+export default function AAOCrewPanel() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -132,18 +132,18 @@ export default function MuseFlowPanel() {
   const [scriptId, setScriptId] = useState(searchParams.get("scriptId") || "");
   const [brandId, setBrandId] = useState(searchParams.get("brandId") || "");
   const [title, setTitle] = useState("");
-  const [aspectRatio, setAspectRatio] = useState<MuseFlowAspectRatio>("9:16");
+  const [aspectRatio, setAspectRatio] = useState<AAOCrewAspectRatio>("9:16");
   const [styleLock, setStyleLock] = useState("Cinematic, realistic commercial footage with consistent lighting and color.");
   const [characterName, setCharacterName] = useState("");
   const [characterAliases, setCharacterAliases] = useState("");
   const [characterLock, setCharacterLock] = useState("");
-  const [referenceImage, setReferenceImage] = useState<MuseFlowReferenceImage | null>(null);
+  const [referenceImage, setReferenceImage] = useState<AAOCrewReferenceImage | null>(null);
   const [referencePending, setReferencePending] = useState(false);
   const [setLock, setSetLock] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("blurry, low quality, distorted anatomy, extra fingers, warped objects, unreadable text, watermark");
   const [activeWorkflow, setActiveWorkflow] = useState<WorkflowRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkflowRow | null>(null);
-  const [notice, setNotice] = useState<Notice>({ type: "info", text: "Choose a script, save the handoff, then download it into MuseFlow." });
+  const [notice, setNotice] = useState<Notice>({ type: "info", text: "Choose a script, save the handoff, then download it for the 26Flow extension." });
 
   const workflowsQuery = useQuery({
     queryKey: ["museflow-workflows", user?.id],
@@ -172,17 +172,17 @@ export default function MuseFlowPanel() {
       aao_type: "visual",
       action,
       description,
-      metadata: { workflow_id: workflowId, provider: "MuseFlow for Muse.ai" },
+      metadata: { workflow_id: workflowId, provider: "AAOCrew" },
       status: "completed",
       completed_at: new Date().toISOString(),
     });
-    if (error) console.error("MuseFlow activity could not be recorded", error);
+    if (error) console.error("AAOCrew activity could not be recorded", error);
   };
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to save a workflow.");
-      const recipe: MuseFlowRecipe = {
+      const recipe: AAOCrewRecipe = {
         title,
         aspectRatio,
         styleLock,
@@ -194,7 +194,7 @@ export default function MuseFlowPanel() {
         referenceImage,
         scenes,
       };
-      const definition = buildMuseFlowWorkflow(recipe);
+      const definition = buildAAOCrewWorkflow(recipe);
       const { data, error } = await supabase.from("museflow_workflows").insert({
         user_id: user.id,
         org_id: selectedBrand?.org_id || null,
@@ -211,12 +211,12 @@ export default function MuseFlowPanel() {
     },
     onSuccess: (workflow) => {
       setActiveWorkflow(workflow);
-      setNotice({ type: "success", text: "Workflow saved. Download the file and import it into MuseFlow to start generation." });
+      setNotice({ type: "success", text: "Workflow saved. Download the file and import it into the 26Flow extension to start generation." });
       invalidateWorkflows();
-      void logActivity("museflow.saved", `Saved MuseFlow handoff: ${workflow.title}`, workflow.id);
+      void logActivity("museflow.saved", `Saved AAOCrew handoff: ${workflow.title}`, workflow.id);
     },
     onError: (error) => {
-      console.error("MuseFlow save failed", error);
+      console.error("AAOCrew save failed", error);
       setNotice({ type: "error", text: "The workflow could not be saved. Check your access and try again." });
     },
   });
@@ -232,13 +232,13 @@ export default function MuseFlowPanel() {
     },
     onSuccess: (workflow) => {
       invalidateWorkflows();
-      void logActivity("museflow.exported", `Downloaded MuseFlow handoff: ${workflow.title}`, workflow.id);
+      void logActivity("museflow.exported", `Downloaded AAOCrew handoff: ${workflow.title}`, workflow.id);
     },
-    onError: (error) => console.error("MuseFlow export status failed", error),
+    onError: (error) => console.error("AAOCrew export status failed", error),
   });
 
   const returnMutation = useMutation({
-    mutationFn: async ({ workflow, summary }: { workflow: WorkflowRow; summary: MuseFlowReturnSummary }) => {
+    mutationFn: async ({ workflow, summary }: { workflow: WorkflowRow; summary: AAOCrewReturnSummary }) => {
       const { error } = await supabase.from("museflow_workflows").update({
         status: "returned",
         returned_at: new Date().toISOString(),
@@ -250,10 +250,10 @@ export default function MuseFlowPanel() {
     onSuccess: ({ workflow, summary }) => {
       setNotice({ type: "success", text: `Return checked: ${summary.generatedVideos} videos and ${summary.generatedImages} images contain generated media.` });
       invalidateWorkflows();
-      void logActivity("museflow.returned", `Checked returned MuseFlow workflow: ${workflow.title}`, workflow.id);
+      void logActivity("museflow.returned", `Checked returned AAOCrew workflow: ${workflow.title}`, workflow.id);
     },
     onError: (error) => {
-      console.error("MuseFlow return update failed", error);
+      console.error("AAOCrew return update failed", error);
       setNotice({ type: "error", text: "The return file was valid, but its status could not be saved. Try again." });
     },
   });
@@ -269,10 +269,10 @@ export default function MuseFlowPanel() {
       setDeleteTarget(null);
       setNotice({ type: "success", text: "The saved handoff was deleted. Files already downloaded to your device are unchanged." });
       invalidateWorkflows();
-      void logActivity("museflow.deleted", `Deleted MuseFlow handoff: ${workflow.title}`, workflow.id);
+      void logActivity("museflow.deleted", `Deleted AAOCrew handoff: ${workflow.title}`, workflow.id);
     },
     onError: (error) => {
-      console.error("MuseFlow delete failed", error);
+      console.error("AAOCrew delete failed", error);
       toast.error("The saved handoff could not be deleted.");
     },
   });
@@ -282,7 +282,7 @@ export default function MuseFlowPanel() {
   const chooseScript = (value: string) => {
     setScriptId(value);
     const script = scripts.find((item) => item.id === value);
-    setTitle(script?.title ? `${script.title} — MuseFlow` : "");
+    setTitle(script?.title ? `${script.title} — AAOCrew` : "");
     clearActive();
   };
 
@@ -292,12 +292,12 @@ export default function MuseFlowPanel() {
     setTitle(workflow.title);
     setScriptId(workflow.script_id || "");
     setBrandId(workflow.brand_id || "");
-    setAspectRatio(museFlowAspectRatios.includes(workflow.aspect_ratio as MuseFlowAspectRatio) ? workflow.aspect_ratio as MuseFlowAspectRatio : "9:16");
+    setAspectRatio(aaoCrewAspectRatios.includes(workflow.aspect_ratio as AAOCrewAspectRatio) ? workflow.aspect_ratio as AAOCrewAspectRatio : "9:16");
     setStyleLock(settings.styleLock);
     setCharacterName(settings.characterName || "");
     setCharacterAliases((settings.characterAliases || []).join(", "));
     setCharacterLock(settings.characterLock);
-    setReferenceImage(getMuseFlowReferenceImage(definition));
+    setReferenceImage(getAAOCrewReferenceImage(definition));
     setSetLock(settings.setLock);
     setNegativePrompt(settings.negativePrompt);
     setActiveWorkflow(workflow);
@@ -308,11 +308,11 @@ export default function MuseFlowPanel() {
     try {
       const definition = workflowDefinition(workflow);
       const blob = new Blob([JSON.stringify(definition)], { type: "application/json;charset=utf-8" });
-      downloadBlob(blob, museFlowFileName(workflow.title));
-      setNotice({ type: "success", text: "Download started. In MuseFlow, choose Import workflow and select this JSON file." });
+      downloadBlob(blob, aaoCrewFileName(workflow.title));
+      setNotice({ type: "success", text: "Download started. In the 26Flow extension, choose Import workflow and select this JSON file." });
       if (canEdit && workflow.user_id === user?.id) exportMutation.mutate(workflow);
     } catch {
-      setNotice({ type: "error", text: "This saved definition is not a valid MuseFlow file and cannot be downloaded." });
+      setNotice({ type: "error", text: "This saved definition is not a valid AAOCrew file and cannot be downloaded." });
     }
   };
 
@@ -344,12 +344,12 @@ export default function MuseFlowPanel() {
     importTargetRef.current = null;
     if (!file || !workflow) return;
     if (file.size > MAX_RETURN_FILE_BYTES) {
-      setNotice({ type: "error", text: "The return file is over 250 MB. Remove embedded media in MuseFlow, save a lighter workflow, and try again." });
+      setNotice({ type: "error", text: "The return file is over 250 MB. Remove embedded media in the 26Flow extension, save a lighter workflow, and try again." });
       return;
     }
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      const summary = summarizeMuseFlowReturn(parsed);
+      const summary = summarizeAAOCrewReturn(parsed);
       returnMutation.mutate({ workflow, summary });
     } catch (error) {
       const message = error instanceof Error ? error.message : "The return file could not be read.";
@@ -361,7 +361,7 @@ export default function MuseFlowPanel() {
     <div className="space-y-6">
       <Alert>
         <Workflow className="h-4 w-4" />
-        <AlertTitle>MuseFlow runs in your browser</AlertTitle>
+        <AlertTitle>AAOCrew workflow handoff</AlertTitle>
         <AlertDescription>
           Matango prepares and tracks the workflow. Muse.ai cannot run inside another website, so open it in its own browser tab or window and sign in. Generation starts only after you import the file into the 26Flow extension and run it there.
         </AlertDescription>
@@ -386,7 +386,7 @@ export default function MuseFlowPanel() {
         <Card>
           <CardHeader>
             <CardTitle>Prepare a content workflow</CardTitle>
-            <CardDescription>Turn a scene-ready script into connected MuseFlow image and video nodes.</CardDescription>
+            <CardDescription>Turn a scene-ready script into connected image and video nodes.</CardDescription>
           </CardHeader>
           <CardContent>
             <fieldset disabled={!canEdit || saveMutation.isPending || referencePending} className="space-y-5 disabled:opacity-70">
@@ -420,9 +420,9 @@ export default function MuseFlowPanel() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="museflow-ratio">Aspect ratio</Label>
-                  <Select value={aspectRatio} onValueChange={(value) => { setAspectRatio(value as MuseFlowAspectRatio); clearActive(); }}>
+                  <Select value={aspectRatio} onValueChange={(value) => { setAspectRatio(value as AAOCrewAspectRatio); clearActive(); }}>
                     <SelectTrigger id="museflow-ratio"><SelectValue /></SelectTrigger>
-                    <SelectContent>{museFlowAspectRatios.map((ratio) => <SelectItem key={ratio} value={ratio}>{ratio}</SelectItem>)}</SelectContent>
+                    <SelectContent>{aaoCrewAspectRatios.map((ratio) => <SelectItem key={ratio} value={ratio}>{ratio}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
               </div>
@@ -502,7 +502,7 @@ export default function MuseFlowPanel() {
 
               {!scriptsLoading && scripts.length === 0 && (
                 <div className="rounded-lg border border-dashed p-6 text-center">
-                  <p className="mb-3 text-sm text-muted-foreground">Create a scene-ready script before preparing a MuseFlow handoff.</p>
+                  <p className="mb-3 text-sm text-muted-foreground">Create a scene-ready script before preparing a AAOCrew handoff.</p>
                   <Button asChild variant="outline"><Link to="/video-scripts">Create a script</Link></Button>
                 </div>
               )}
@@ -522,14 +522,14 @@ export default function MuseFlowPanel() {
         <Card>
           <CardHeader>
             <CardTitle>Run the handoff</CardTitle>
-            <CardDescription>Four steps connect Matango’s preparation to MuseFlow’s browser-based generation.</CardDescription>
+            <CardDescription>Four steps connect Matango’s preparation to the 26Flow extension’s browser-based generation.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             {[
               ["1", "Save and download", "Matango writes a reusable 26Flow JSON file with scenes, prompts, references, and timeline order."],
-              ["2", "Import into MuseFlow", "Open the extension, choose Import workflow, and select the downloaded file."],
+              ["2", "Import into the 26Flow extension", "Open the extension, choose Import workflow, and select the downloaded file."],
               ["3", "Run in Muse.ai", "Keep the signed-in Muse.ai chat open in its own tab or window. Review the generation order, then run the selected nodes."],
-              ["4", "Bring back the result", "Use Save workflow in MuseFlow, then Check return here to record generated asset counts."],
+              ["4", "Bring back the result", "Use Save workflow in the 26Flow extension, then Check return here to record generated asset counts."],
             ].map(([number, heading, body]) => (
               <div key={number} className="flex gap-3">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{number}</span>
@@ -537,10 +537,10 @@ export default function MuseFlowPanel() {
               </div>
             ))}
             <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">
-              <Button asChild variant="outline" className="flex-1"><a href={MUSEFLOW_INSTALL_URL} target="_blank" rel="noreferrer"><ArrowDownToLine className="mr-2 h-4 w-4" /> Install MuseFlow</a></Button>
+              <Button asChild variant="outline" className="flex-1"><a href={AAOCREW_INSTALL_URL} target="_blank" rel="noreferrer"><ArrowDownToLine className="mr-2 h-4 w-4" /> Install 26Flow extension</a></Button>
               <Button asChild variant="outline" className="flex-1"><a href={MUSE_AI_URL} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Open Muse.ai in new tab</a></Button>
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">If Muse.ai says “refused to connect” or shows ERR_BLOCKED_BY_RESPONSE, it was opened inside another page. Open https://muse.ai directly in a normal browser tab instead. Muse.ai controls generation availability and output settings; returned media stays in MuseFlow.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">If Muse.ai says “refused to connect” or shows ERR_BLOCKED_BY_RESPONSE, it was opened inside another page. Open https://muse.ai directly in a normal browser tab instead. Muse.ai controls generation availability and output settings; returned media stays in the external extension.</p>
           </CardContent>
         </Card>
       </div>
@@ -548,7 +548,7 @@ export default function MuseFlowPanel() {
       <Card>
         <CardHeader>
           <CardTitle>Saved handoffs <span className="ml-1 font-normal text-muted-foreground">({workflowsQuery.data?.length || 0})</span></CardTitle>
-          <CardDescription>Re-download a workflow, load its settings, or check the file returned by MuseFlow.</CardDescription>
+          <CardDescription>Re-download a workflow, load its settings, or check the file returned by the 26Flow extension.</CardDescription>
         </CardHeader>
         <CardContent>
           {workflowsQuery.isLoading ? (
@@ -558,7 +558,7 @@ export default function MuseFlowPanel() {
           ) : !workflowsQuery.data?.length ? (
             <div className="rounded-lg border border-dashed py-10 text-center">
               <FileJson className="mx-auto mb-3 h-9 w-9 text-muted-foreground" />
-              <h3 className="font-semibold">No MuseFlow handoffs yet</h3>
+              <h3 className="font-semibold">No AAOCrew handoffs yet</h3>
               <p className="mt-1 text-sm text-muted-foreground">Save your first prepared workflow above.</p>
             </div>
           ) : (
@@ -590,13 +590,13 @@ export default function MuseFlowPanel() {
         </CardContent>
       </Card>
 
-      <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" aria-label="MuseFlow return file" onChange={(event) => void handleReturnFile(event.target.files?.[0])} />
+      <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" aria-label="AAOCrew return file" onChange={(event) => void handleReturnFile(event.target.files?.[0])} />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{deleteTarget?.title}”?</AlertDialogTitle>
-            <AlertDialogDescription>This removes the saved handoff and its returned-run summary from Matango. Downloaded files and media in MuseFlow are not deleted.</AlertDialogDescription>
+            <AlertDialogDescription>This removes the saved handoff and its returned-run summary from Matango. Downloaded files and media in the external extension are not deleted.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

@@ -14,13 +14,14 @@ import { toast } from "sonner";
 import { Rocket, Download, Send, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Video, FileText, Workflow } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import MuseFlowPanel from "@/components/aao/MuseFlowPanel";
+import AAOCrewPanel from "@/components/aao/AAOCrewPanel";
 
 export default function AAOStudioPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
-  const activeTab = ["deploy", "museflow", "history"].includes(requestedTab || "") ? requestedTab! : "deploy";
+  const normalizedTab = requestedTab === "museflow" ? "aaocrew" : requestedTab;
+  const activeTab = ["deploy", "aaocrew", "history"].includes(normalizedTab || "") ? normalizedTab! : "deploy";
   const setActiveTab = (value: string) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -64,7 +65,7 @@ export default function AAOStudioPage() {
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="mb-6">
             <TabsTrigger value="deploy"><Rocket className="h-3.5 w-3.5 mr-1" /> Hire</TabsTrigger>
-            <TabsTrigger value="museflow"><Workflow className="h-3.5 w-3.5 mr-1" /> MuseFlow</TabsTrigger>
+            <TabsTrigger value="aaocrew"><Workflow className="h-3.5 w-3.5 mr-1" /> AAOCrew</TabsTrigger>
             <TabsTrigger value="history"><Clock className="h-3.5 w-3.5 mr-1" /> History</TabsTrigger>
           </TabsList>
 
@@ -112,8 +113,8 @@ export default function AAOStudioPage() {
             </div>
           </TabsContent>
 
-          <TabsContent value="museflow">
-            <MuseFlowPanel />
+          <TabsContent value="aaocrew">
+            <AAOCrewPanel />
           </TabsContent>
 
           <TabsContent value="history">

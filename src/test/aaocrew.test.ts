@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildMuseFlowWorkflow,
-  getMuseFlowReferenceImage,
-  nearestMuseFlowDuration,
+  buildAAOCrewWorkflow,
+  getAAOCrewReferenceImage,
+  nearestAAOCrewDuration,
   parseMatangoScenes,
-  summarizeMuseFlowReturn,
-} from "@/lib/museflow";
+  summarizeAAOCrewReturn,
+} from "@/lib/aaocrew";
 
 const recipe = {
   title: "Storm damage inspection",
@@ -23,9 +23,9 @@ const recipe = {
   }],
 };
 
-describe("MuseFlow workflow handoff", () => {
+describe("AAOCrew workflow handoff", () => {
   it("builds connected image and video nodes with an ordered timeline", () => {
-    const file = buildMuseFlowWorkflow(recipe);
+    const file = buildAAOCrewWorkflow(recipe);
     const nodes = file.workflow.nodes;
     const edges = file.workflow.edges;
     const timeline = nodes.find((node) => node.type === "timeline");
@@ -51,7 +51,7 @@ describe("MuseFlow workflow handoff", () => {
   });
 
   it("uses one canonical character name and replaces supplied aliases", () => {
-    const file = buildMuseFlowWorkflow({
+    const file = buildAAOCrewWorkflow({
       ...recipe,
       characterName: "Dr. J",
       characterAliases: ["Marcus"],
@@ -67,12 +67,12 @@ describe("MuseFlow workflow handoff", () => {
   });
 
   it("embeds a character reference and connects it to every scene", () => {
-    const file = buildMuseFlowWorkflow({
+    const file = buildAAOCrewWorkflow({
       ...recipe,
       characterName: "Dr. J",
       referenceImage: { name: "dr-j.png", dataUrl: "data:image/png;base64,AAAA" },
     });
-    const reference = getMuseFlowReferenceImage(file);
+    const reference = getAAOCrewReferenceImage(file);
     expect(reference).toEqual({ name: "dr-j.png", dataUrl: "data:image/png;base64,AAAA" });
     expect(file.workflow.edges).toContainEqual(expect.objectContaining({ source: "character-reference-input", target: "references-shared", targetPort: "reference1" }));
     expect(file.workflow.edges).toContainEqual(expect.objectContaining({ source: "references-shared", target: "scene-1-image", targetPort: "reference" }));
@@ -80,7 +80,7 @@ describe("MuseFlow workflow handoff", () => {
   });
 
   it("enables continuity after the first video scene", () => {
-    const file = buildMuseFlowWorkflow({
+    const file = buildAAOCrewWorkflow({
       ...recipe,
       scenes: [recipe.scenes[0], { ...recipe.scenes[0], scene_number: 2 }],
     });
@@ -88,10 +88,10 @@ describe("MuseFlow workflow handoff", () => {
     expect(videos.map((node) => node.data.continuity)).toEqual([false, true]);
   });
 
-  it("uses MuseFlow's supported duration choices", () => {
-    expect(nearestMuseFlowDuration(1)).toBe(5);
-    expect(nearestMuseFlowDuration(7)).toBe(6);
-    expect(nearestMuseFlowDuration(30)).toBe(10);
+  it("uses AAOCrew's supported duration choices", () => {
+    expect(nearestAAOCrewDuration(1)).toBe(5);
+    expect(nearestAAOCrewDuration(7)).toBe(6);
+    expect(nearestAAOCrewDuration(30)).toBe(10);
   });
 
   it("rejects scripts without visual scene content", () => {
@@ -99,16 +99,16 @@ describe("MuseFlow workflow handoff", () => {
   });
 
   it("summarizes returned generation results without retaining media", () => {
-    const file = buildMuseFlowWorkflow(recipe);
+    const file = buildAAOCrewWorkflow(recipe);
     const video = file.workflow.nodes.find((node) => node.type === "generateVideo");
     if (video) video.data.asset = { url: "data:video/webm;base64,AAAA" };
-    const summary = summarizeMuseFlowReturn(file);
+    const summary = summarizeAAOCrewReturn(file);
     expect(summary.generatedVideos).toBe(1);
     expect(summary.generatedImages).toBe(0);
     expect(summary.timelineSeconds).toBe(6);
   });
 
   it("rejects unrelated JSON files", () => {
-    expect(() => summarizeMuseFlowReturn({ hello: "world" })).toThrow("missing its nodes or connections");
+    expect(() => summarizeAAOCrewReturn({ hello: "world" })).toThrow("missing its nodes or connections");
   });
 });
