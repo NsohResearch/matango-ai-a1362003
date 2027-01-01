@@ -34,3 +34,9 @@
 - [ ] 9 Ka'h guide: no memory within a chat, no account knowledge, open to signed-out visitors.
 - [x] Publishing and results services refuse callers who are not signed in.
 - [ ] Across phases: writing and pictures never stop at zero credits.
+
+## Privacy and Terms review
+
+- [x] Update both public policy pages with draft Meta connections, data-use, and deletion wording.
+- [x] Check both pages and their review/deletion links on desktop and mobile.
+- [ ] Approve policy wording, legal operator/address, and monitored request mailboxes: waits on Dr. J.
