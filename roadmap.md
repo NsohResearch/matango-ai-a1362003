@@ -28,7 +28,7 @@
 - [x] 7 Publish & Schedule: choose approved content, channels and time; publish to Facebook and Instagram; results return to AAOCrew and Analytics.
 - [x] 7 Instagram Unified Login (no Facebook Page needed) and a separate Facebook Page sign-in.
 - [ ] 7 Switch on Facebook and Instagram: waits on the social media team's Meta app and its four values (META_APP_ID, META_APP_SECRET, META_INSTAGRAM_CONFIG_ID, META_FACEBOOK_CONFIG_ID), then a real test post; Meta must review the app before other businesses can connect.
-- [ ] 7 Before Meta's review: privacy policy must cover Instagram, Facebook and data deletion, and reviewers need a Matango login; waits on the user's approval of the wording.
+- [ ] 7 Before Meta's review: publish the approved privacy and terms pages; reviewers still need a Matango login.
 - [ ] 7 TikTok, YouTube, LinkedIn and X: waits on the user choosing the next network and its developer account.
 - [ ] 8 Scale & Customize: invites and domain checks do nothing; invites by email need an email domain.
 - [ ] 9 Ka'h guide: no memory within a chat, no account knowledge, open to signed-out visitors.
@@ -40,4 +40,5 @@
 - [x] Update both public policy pages with draft Meta connections, data-use, and deletion wording.
 - [x] Check both pages and their review/deletion links on desktop and mobile.
 - [x] Identify GigBridge, Inc. and use support@matango.ai for privacy, deletion, and legal requests; checked both updated pages on desktop and mobile.
-- [ ] Approve policy wording and provide the business address: waits on Dr. J.
+- [x] Dr. J approved policy wording and supplied the GigBridge mailing address on January 1, 2027.
+- [x] Check approved policy pages and address on desktop and mobile.

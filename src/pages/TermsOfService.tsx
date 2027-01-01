@@ -7,11 +7,7 @@ const TermsOfService = () => (
     <main className="min-h-screen bg-background pt-24 px-6">
       <article className="container mx-auto max-w-3xl py-12">
         <h1 className="font-display text-4xl font-bold mb-4">Terms of Service</h1>
-        <p className="text-muted-foreground mb-6">Draft updated: January 1, 2027 · Effective date pending approval</p>
-        <aside aria-label="Draft terms notice" className="rounded-xl border border-primary/30 bg-primary/5 p-5 mb-8 text-sm leading-relaxed">
-          <p className="font-semibold text-foreground">Draft for approval — not yet adopted</p>
-          <p className="mt-2 text-muted-foreground">These proposed terms await the owner's approval and legal review. GigBridge, Inc. is the confirmed legal operator, and support@matango.ai is the designated legal, privacy, and deletion contact. Its business address, governing law, and commercial provisions must be confirmed before adoption. This draft does not establish new terms merely by being displayed.</p>
-        </aside>
+        <p className="text-muted-foreground mb-6">Effective date: January 1, 2027 · Approved January 1, 2027</p>
         <nav aria-label="Terms of service sections" className="mb-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-primary">
           <a href="#meta-terms" className="hover:underline">Meta connections and publishing</a>
           <a href="#content-rights" className="hover:underline">Content rights</a>
@@ -21,7 +17,7 @@ const TermsOfService = () => (
         <div className="space-y-8 text-sm text-muted-foreground leading-relaxed [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h2]:mb-3 [&_p+p]:mt-3 [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_section]:scroll-mt-28">
           <section>
             <h2>1. Agreement and eligibility</h2>
-            <p>When adopted, these terms will govern access to Matango's services at matango.ai. “Matango,” “we,” and “us” refer to GigBridge, Inc., the legal operator of the service. Its business address remains pending owner confirmation. You must be at least 18 and have authority to act for any business, workspace, or social account you use. Any separately signed agreement will control to the extent it expressly overrides these terms.</p>
+            <p>These terms govern access to Matango's services at matango.ai. “Matango,” “we,” and “us” refer to GigBridge, Inc., the legal operator of the service. Its mailing address is 15302 Hilltop View Dr., Cypress, TX 77429. You must be at least 18 and have authority to act for any business, workspace, or social account you use. Any separately signed agreement will control to the extent it expressly overrides these terms.</p>
           </section>
           <section>
             <h2>2. What the service provides</h2>
@@ -58,11 +54,11 @@ const TermsOfService = () => (
             <h2>7. Subscriptions, credits, and billing</h2>
             <p>The plan, renewal period, setup fees, credits, and charges displayed at checkout or in your applicable agreement govern your purchase. Review the estimate before confirming a chargeable generation. Platform subscriptions and Ka'h subscriptions are separate; cancelling one must not be assumed to cancel the other.</p>
             <p>Use the applicable billing portal to manage a subscription and review the displayed cancellation date. Stopping renewal, pausing an organization, disconnecting a social channel, and requesting data deletion are different actions. Disconnecting a channel does not cancel billing. Failed video jobs are designed to return the associated Matango credits; a credit return is not a cash refund.</p>
-            <p>Refund, credit-expiry, tax, and other commercial terms must be confirmed before this draft is adopted. Nothing in these terms excludes refunds or other rights required by applicable law.</p>
+            <p>Any additional refund, credit-expiry, tax, and commercial terms are those disclosed at checkout or in your applicable agreement. Nothing in these terms excludes refunds or other rights required by applicable law.</p>
           </section>
           <section>
             <h2>8. Privacy and third-party services</h2>
-            <p>The <Link to="/privacy">Privacy Policy</Link> describes account information, Meta connections, data use, providers, visitor analytics, and deletion instructions. It is also a draft awaiting approval. Do not upload unnecessary sensitive information or data you are not authorized to provide.</p>
+            <p>The <Link to="/privacy">Privacy Policy</Link> describes account information, Meta connections, data use, providers, visitor analytics, and deletion instructions. Do not upload unnecessary sensitive information or data you are not authorized to provide.</p>
             <p>Lovable Cloud and its AI Gateway support service operation and generation; Stripe supports billing; Meta handles social connections and posts; configured services such as Retell may support calls. External services have their own terms, processing practices, and availability. Matango cannot promise that information sent to them is erased merely because its local copy is removed.</p>
           </section>
           <section id="termination">
@@ -78,12 +74,12 @@ const TermsOfService = () => (
           </section>
           <section>
             <h2>11. Liability, disputes, and changes</h2>
-            <p>Any warranty exclusions, liability limits, dispute procedure, governing law, and venue must be reviewed and approved for the operator's jurisdiction before these terms are adopted. This draft sets no monetary liability cap, arbitration obligation, or waiver of statutory rights. Nothing excludes liability or rights that applicable law does not allow to be excluded.</p>
-            <p>An approved version will show its effective date. Material changes will be communicated through the service or another appropriate channel, with consent or notice where required.</p>
+            <p>These terms set no monetary liability cap, arbitration obligation, or waiver of statutory rights, and do not designate a governing law or exclusive venue. Nothing excludes liability or rights that applicable law does not allow to be excluded.</p>
+            <p>These terms are effective January 1, 2027. Material changes will be communicated through the service or another appropriate channel, with consent or notice where required.</p>
           </section>
           <section>
-            <h2>12. Contact and approval details</h2>
-            <p>Legal operator: GigBridge, Inc. Company email: <a href="mailto:services@gigbridge.pro">services@gigbridge.pro</a>. Legal, privacy, and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. The business mailing address and the provisions identified above await owner confirmation. You can also visit the <Link to="/support">Support page</Link>.</p>
+            <h2>12. Contact details</h2>
+            <p>Legal operator: GigBridge, Inc. Company email: <a href="mailto:services@gigbridge.pro">services@gigbridge.pro</a>. Legal, privacy, and deletion contact: <a href="mailto:support@matango.ai">support@matango.ai</a>. Mailing address: 15302 Hilltop View Dr., Cypress, TX 77429. You can also visit the <Link to="/support">Support page</Link>.</p>
           </section>
         </div>
       </article>
